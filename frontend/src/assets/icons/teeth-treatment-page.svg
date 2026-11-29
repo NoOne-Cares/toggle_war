@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none" stroke="#111" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+  <title>Dental care icon</title>
+  <defs>
+    <clipPath id="toothClip">
+      <path id="toothShape" d="M170 470 C150 420 145 360 125 300 C100 230 95 160 150 128 C190 105 225 125 255 142 C290 118 335 100 380 118 C440 145 430 230 405 290 C385 345 370 400 355 460 C350 480 320 482 310 460 C300 420 292 380 262 378 C232 380 222 420 215 455 C210 480 178 486 170 470 Z"/>
+    </clipPath>
+    <clipPath id="shieldLeft">
+      <rect x="0" y="300" width="97" height="200"/>
+    </clipPath>
+  </defs>
+
+  <!-- ground line -->
+  <path d="M35 488 H45 M70 488 H470 M490 488 H500"/>
+
+  <!-- tooth -->
+  <path d="M170 470 C150 420 145 360 125 300 C100 230 95 160 150 128 C190 105 225 125 255 142 C290 118 335 100 380 118 C440 145 430 230 405 290 C385 345 370 400 355 460 C350 480 320 482 310 460 C300 420 292 380 262 378 C232 380 222 420 215 455 C210 480 178 486 170 470 Z" fill="#F0F2F7" stroke="none"/>
+  <g clip-path="url(#toothClip)">
+    <path d="M385 125 C430 210 395 320 320 365 C265 395 200 330 150 330 L150 500 L460 500 L460 120 Z" fill="#DCE0EA" stroke="none"/>
+  </g>
+  <path d="M170 470 C150 420 145 360 125 300 C100 230 95 160 150 128 C190 105 225 125 255 142 C290 118 335 100 380 118 C440 145 430 230 405 290 C385 345 370 400 355 460 C350 480 320 482 310 460 C300 420 292 380 262 378 C232 380 222 420 215 455 C210 480 178 486 170 470 Z"/>
+  <!-- crack -->
+  <path d="M252 152 L306 180"/>
+
+  <!-- dental drill -->
+  <path d="M36 110 L62 102"/>
+  <rect x="58" y="62" width="210" height="34" rx="17" transform="rotate(-12 163 79)" fill="#6EC1EA"/>
+  <path d="M288 84 L294 112"/>
+  <rect x="258" y="28" width="46" height="54" rx="14" fill="#6EC1EA"/>
+  <path d="M263 48 H299" />
+
+  <!-- sparkle -->
+  <path d="M410 70 V92 M430 106 L448 90 M438 124 H466 M458 74 L462 70"/>
+
+  <!-- right pin -->
+  <path d="M480 190 V242 H432"/>
+  <circle cx="480" cy="172" r="16" fill="#6A5BD6"/>
+
+  <!-- left pin -->
+  <path d="M45 238 V282"/>
+  <circle cx="45" cy="222" r="15" fill="#FDBF5E"/>
+
+  <!-- shield -->
+  <path d="M97 296 C130 312 160 320 180 322 V380 C180 430 140 460 97 476 C54 460 15 430 15 380 V322 C35 320 65 312 97 296 Z" fill="#F0F2F7"/>
+  <path d="M97 324 C120 336 140 342 155 344 V386 C155 420 128 440 97 452 C66 440 40 420 40 386 V344 C55 342 75 336 97 324 Z" fill="#C3E05B" stroke="none"/>
+  <path d="M97 324 C120 336 140 342 155 344 V386 C155 420 128 440 97 452 C66 440 40 420 40 386 V344 C55 342 75 336 97 324 Z" fill="#A6C63C" stroke="none" clip-path="url(#shieldLeft)"/>
+  <path d="M97 324 C120 336 140 342 155 344 V386 C155 420 128 440 97 452 C66 440 40 420 40 386 V344 C55 342 75 336 97 324 Z"/>
+  <path d="M72 388 L90 405 L125 372"/>
+
+  <!-- magnifying glass -->
+  <g transform="rotate(42 452 437)">
+    <rect x="410" y="420" width="82" height="34" rx="6" fill="#FDBF5E"/>
+    <rect x="466" y="420" width="26" height="34" rx="4" fill="#3A3A3A"/>
+  </g>
+  <path d="M414 404 L432 422"/>
+  <circle cx="365" cy="355" r="70" fill="#FDBF5E"/>
+  <circle cx="365" cy="355" r="47" fill="#C8DDEB"/>
+  <path d="M384 324 L372 356"/>
+</svg>

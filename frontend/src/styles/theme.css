@@ -1,0 +1,1135 @@
+:root {
+  /* ============================= */
+  /* SPACING                       */
+  /* ============================= */
+  --space-4xs: clamp(0.125rem, calc(0.125rem + 0vw), 0.125rem);
+  --space-3xs: clamp(0.25rem, calc(0.25rem + 0vw), 0.25rem);
+  --space-2xs: clamp(0.5rem, calc(0.5rem + 0vw), 0.5rem);
+  --space-xs: clamp(0.75rem, calc(0.75rem + 0vw), 0.75rem);
+  --space-sm: clamp(1rem, calc(1rem + 0vw), 1rem);
+  --space-md: clamp(1.5rem, calc(1.125rem + 0.78125vw), 1.75rem);
+  --space-lg: clamp(2.25rem, calc(1.125rem + 2.34375vw), 3rem);
+  --space-xl: clamp(3.5rem, calc(1.25rem + 4.6875vw), 5rem);
+  --space-2xl: clamp(5.75rem, calc(2.375rem + 7.03125vw), 8rem);
+  --space-3xl: clamp(9.25rem, calc(4.75rem + 9.375vw), 12.25rem);
+  --space-4xl: clamp(15rem, calc(7.5rem + 15.625vw), 20rem);
+
+  /* ============================= */
+  /* FONT FAMILY                   */
+  /* ============================= */
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-heading: "Geist Variable", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
+    "DejaVu Sans Mono", monospace;
+
+  /* ============================= */
+  /* FONT SIZE                     */
+  /* ============================= */
+  --text-2xs: clamp(0.625rem, calc(0.625rem + 0vw), 0.625rem);
+  --text-xs: clamp(0.6875rem, calc(0.6875rem + 0vw), 0.6875rem);
+  --text-sm: clamp(0.8125rem, calc(0.8125rem + 0vw), 0.8125rem);
+  --text-base: clamp(1rem, calc(1rem + 0vw), 1rem);
+  --text-md: clamp(1.1875rem, calc(1.09375rem + 0.1953125vw), 1.25rem);
+  --text-lg: clamp(1.4375rem, calc(1.25rem + 0.390625vw), 1.5625rem);
+  --text-xl: clamp(1.75rem, calc(1.375rem + 0.78125vw), 2rem);
+  --text-2xl: clamp(2.0625rem, calc(1.40625rem + 1.3671875vw), 2.5rem);
+  --text-3xl: clamp(2.5rem, calc(1.75rem + 1.5625vw), 3rem);
+  --text-4xl: clamp(3rem, calc(1.875rem + 2.34375vw), 3.75rem);
+  --text-5xl: clamp(3.625rem, calc(1.9375rem + 3.515625vw), 4.75rem);
+
+  /* ============================= */
+  /* LINE HEIGHT                   */
+  /* ============================= */
+  --line-height-xs: 1.1;
+  --line-height-sm: 1.2;
+  --line-height-md: 1.4;
+  --line-height-lg: 1.58;
+  --line-height-xl: 1.72;
+
+  /* ============================= */
+  /* MAX WIDTH / CONTAINER         */
+  /* ============================= */
+  --max-width-3xs: 20rem;
+  --max-width-2xs: 26rem;
+  --max-width-xs: 32rem;
+  --max-width-sm: 42.5rem;
+  --max-width-md: 64rem;
+  --max-width-lg: 80rem;
+  --max-width-xl: 90rem;
+  --container-margin-x: var(--space-md);
+
+  /* ============================= */
+  /* BOX SHADOW                    */
+  /* ============================= */
+  --shadow-ring: 0 0 0 0.0625rem
+    hsla(var(--color-black-h), var(--color-black-s), var(--color-black-l), 0.05);
+  --shadow-xs:
+    0 0 0 0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.02
+      ),
+    0 0.0625rem 0.1875rem -0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.2
+      );
+  --shadow-sm:
+    0 0.01875rem 0.025rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.02
+      ),
+    0 0.05625rem 0.09375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.045
+      ),
+    0 0.21875rem 0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.09
+      );
+  --shadow-md:
+    0 0.05625rem 0.078125rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.025
+      ),
+    0 0.1875rem 0.3125rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.05
+      ),
+    0 0.75rem 1.25rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.09
+      );
+  --shadow-lg:
+    0 0.075rem 0.11875rem -0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.01
+      ),
+    0 0.1875rem 0.3125rem -0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.015
+      ),
+    0 0.5rem 0.9375rem -0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.05
+      ),
+    0 1.75rem 2.5rem -0.0625rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.1
+      );
+  --shadow-xl:
+    0 0.09375rem 0.13125rem -0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.009
+      ),
+    0 0.225rem 0.325rem -0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.0115
+      ),
+    0 0.45625rem 0.6625rem -0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.0125
+      ),
+    0 1.0125rem 1.36875rem -0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.025
+      ),
+    0 2.875rem 3.75rem -0.375rem
+      hsla(
+        var(--color-black-h),
+        var(--color-black-s),
+        var(--color-black-l),
+        0.15
+      );
+
+  --inner-glow: inset 0 0 0.03125rem 0.0625rem
+    hsla(
+      var(--color-white-h),
+      var(--color-white-s),
+      var(--color-white-l),
+      0.075
+    );
+  --inner-glow-top: inset 0 0.0625rem 0.03125rem
+    hsla(
+      var(--color-white-h),
+      var(--color-white-s),
+      var(--color-white-l),
+      0.075
+    );
+
+  /* ============================= */
+  /* BORDER RADIUS                 */
+  /* ============================= */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+
+  /* ============================= */
+  /* Z-INDEX                       */
+  /* ============================= */
+  --z-index-header: 3;
+  --z-index-popover: 5;
+  --z-index-fixed-element: 10;
+  --z-index-overlay: 15;
+
+  /* ============================= */
+  /* TIMING FUNCTIONS               */
+  /* ============================= */
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ============================= */
+  /* MISC LAYOUT                   */
+  /* ============================= */
+  --main-header-height: 5rem;
+  --sub-nav-height: 3.125rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --sub-nav-height: 3.75rem;
+  }
+}
+
+/* ================================================================== */
+/* COLORS — LIGHT (default)                                           */
+/* ================================================================== */
+:root,
+[data-theme="default"] {
+  --color-primary-darker-h: 257;
+  --color-primary-darker-s: 86%;
+  --color-primary-darker-l: 52%;
+  --color-primary-darker: hsl(
+    var(--color-primary-darker-h),
+    var(--color-primary-darker-s),
+    var(--color-primary-darker-l)
+  );
+
+  --color-primary-dark-h: 257;
+  --color-primary-dark-s: 86%;
+  --color-primary-dark-l: 56%;
+  --color-primary-dark: hsl(
+    var(--color-primary-dark-h),
+    var(--color-primary-dark-s),
+    var(--color-primary-dark-l)
+  );
+
+  --color-primary-h: 257;
+  --color-primary-s: 86%;
+  --color-primary-l: 60%;
+  --color-primary: hsl(
+    var(--color-primary-h),
+    var(--color-primary-s),
+    var(--color-primary-l)
+  );
+
+  --color-primary-light-h: 257;
+  --color-primary-light-s: 86%;
+  --color-primary-light-l: 64%;
+  --color-primary-light: hsl(
+    var(--color-primary-light-h),
+    var(--color-primary-light-s),
+    var(--color-primary-light-l)
+  );
+
+  --color-primary-lighter-h: 257;
+  --color-primary-lighter-s: 86%;
+  --color-primary-lighter-l: 68%;
+  --color-primary-lighter: hsl(
+    var(--color-primary-lighter-h),
+    var(--color-primary-lighter-s),
+    var(--color-primary-lighter-l)
+  );
+
+  --color-black-h: 203;
+  --color-black-s: 13%;
+  --color-black-l: 12%;
+  --color-black: hsl(
+    var(--color-black-h),
+    var(--color-black-s),
+    var(--color-black-l)
+  );
+
+  --color-white-h: 0;
+  --color-white-s: 0%;
+  --color-white-l: 100%;
+  --color-white: hsl(
+    var(--color-white-h),
+    var(--color-white-s),
+    var(--color-white-l)
+  );
+
+  --color-warning-darker-h: 28;
+  --color-warning-darker-s: 100%;
+  --color-warning-darker-l: 66%;
+  --color-warning-darker: hsl(
+    var(--color-warning-darker-h),
+    var(--color-warning-darker-s),
+    var(--color-warning-darker-l)
+  );
+
+  --color-warning-dark-h: 28;
+  --color-warning-dark-s: 100%;
+  --color-warning-dark-l: 71%;
+  --color-warning-dark: hsl(
+    var(--color-warning-dark-h),
+    var(--color-warning-dark-s),
+    var(--color-warning-dark-l)
+  );
+
+  --color-warning-h: 28;
+  --color-warning-s: 100%;
+  --color-warning-l: 76%;
+  --color-warning: hsl(
+    var(--color-warning-h),
+    var(--color-warning-s),
+    var(--color-warning-l)
+  );
+
+  --color-warning-light-h: 28;
+  --color-warning-light-s: 100%;
+  --color-warning-light-l: 82%;
+  --color-warning-light: hsl(
+    var(--color-warning-light-h),
+    var(--color-warning-light-s),
+    var(--color-warning-light-l)
+  );
+
+  --color-warning-lighter-h: 28;
+  --color-warning-lighter-s: 100%;
+  --color-warning-lighter-l: 88%;
+  --color-warning-lighter: hsl(
+    var(--color-warning-lighter-h),
+    var(--color-warning-lighter-s),
+    var(--color-warning-lighter-l)
+  );
+
+  --color-success-darker-h: 163;
+  --color-success-darker-s: 100%;
+  --color-success-darker-l: 28%;
+  --color-success-darker: hsl(
+    var(--color-success-darker-h),
+    var(--color-success-darker-s),
+    var(--color-success-darker-l)
+  );
+
+  --color-success-dark-h: 163;
+  --color-success-dark-s: 100%;
+  --color-success-dark-l: 30%;
+  --color-success-dark: hsl(
+    var(--color-success-dark-h),
+    var(--color-success-dark-s),
+    var(--color-success-dark-l)
+  );
+
+  --color-success-h: 163;
+  --color-success-s: 100%;
+  --color-success-l: 33%;
+  --color-success: hsl(
+    var(--color-success-h),
+    var(--color-success-s),
+    var(--color-success-l)
+  );
+
+  --color-success-light-h: 163;
+  --color-success-light-s: 100%;
+  --color-success-light-l: 37%;
+  --color-success-light: hsl(
+    var(--color-success-light-h),
+    var(--color-success-light-s),
+    var(--color-success-light-l)
+  );
+
+  --color-success-lighter-h: 163;
+  --color-success-lighter-s: 100%;
+  --color-success-lighter-l: 41%;
+  --color-success-lighter: hsl(
+    var(--color-success-lighter-h),
+    var(--color-success-lighter-s),
+    var(--color-success-lighter-l)
+  );
+
+  --color-error-darker-h: 347;
+  --color-error-darker-s: 83%;
+  --color-error-darker-l: 47%;
+  --color-error-darker: hsl(
+    var(--color-error-darker-h),
+    var(--color-error-darker-s),
+    var(--color-error-darker-l)
+  );
+
+  --color-error-dark-h: 347;
+  --color-error-dark-s: 83%;
+  --color-error-dark-l: 53%;
+  --color-error-dark: hsl(
+    var(--color-error-dark-h),
+    var(--color-error-dark-s),
+    var(--color-error-dark-l)
+  );
+
+  --color-error-h: 347;
+  --color-error-s: 83%;
+  --color-error-l: 60%;
+  --color-error: hsl(
+    var(--color-error-h),
+    var(--color-error-s),
+    var(--color-error-l)
+  );
+
+  --color-error-light-h: 347;
+  --color-error-light-s: 83%;
+  --color-error-light-l: 67%;
+  --color-error-light: hsl(
+    var(--color-error-light-h),
+    var(--color-error-light-s),
+    var(--color-error-light-l)
+  );
+
+  --color-error-lighter-h: 347;
+  --color-error-lighter-s: 83%;
+  --color-error-lighter-l: 73%;
+  --color-error-lighter: hsl(
+    var(--color-error-lighter-h),
+    var(--color-error-lighter-s),
+    var(--color-error-lighter-l)
+  );
+
+  --color-bg-darker-h: 180;
+  --color-bg-darker-s: 2%;
+  --color-bg-darker-l: 90%;
+  --color-bg-darker: hsl(
+    var(--color-bg-darker-h),
+    var(--color-bg-darker-s),
+    var(--color-bg-darker-l)
+  );
+
+  --color-bg-dark-h: 180;
+  --color-bg-dark-s: 3%;
+  --color-bg-dark-l: 94%;
+  --color-bg-dark: hsl(
+    var(--color-bg-dark-h),
+    var(--color-bg-dark-s),
+    var(--color-bg-dark-l)
+  );
+
+  --color-bg-h: 180;
+  --color-bg-s: 3%;
+  --color-bg-l: 98%;
+  --color-bg: hsl(var(--color-bg-h), var(--color-bg-s), var(--color-bg-l));
+
+  --color-bg-light-h: 180;
+  --color-bg-light-s: 3%;
+  --color-bg-light-l: 100%;
+  --color-bg-light: hsl(
+    var(--color-bg-light-h),
+    var(--color-bg-light-s),
+    var(--color-bg-light-l)
+  );
+
+  --color-bg-lighter-h: 180;
+  --color-bg-lighter-s: 2%;
+  --color-bg-lighter-l: 100%;
+  --color-bg-lighter: hsl(
+    var(--color-bg-lighter-h),
+    var(--color-bg-lighter-s),
+    var(--color-bg-lighter-l)
+  );
+
+  --color-contrast-lower-h: 210;
+  --color-contrast-lower-s: 3%;
+  --color-contrast-lower-l: 82%;
+  --color-contrast-lower: hsl(
+    var(--color-contrast-lower-h),
+    var(--color-contrast-lower-s),
+    var(--color-contrast-lower-l)
+  );
+
+  --color-contrast-low-h: 210;
+  --color-contrast-low-s: 2%;
+  --color-contrast-low-l: 66%;
+  --color-contrast-low: hsl(
+    var(--color-contrast-low-h),
+    var(--color-contrast-low-s),
+    var(--color-contrast-low-l)
+  );
+
+  --color-contrast-medium-h: 200;
+  --color-contrast-medium-s: 2%;
+  --color-contrast-medium-l: 55%;
+  --color-contrast-medium: hsl(
+    var(--color-contrast-medium-h),
+    var(--color-contrast-medium-s),
+    var(--color-contrast-medium-l)
+  );
+
+  --color-contrast-high-h: 206;
+  --color-contrast-high-s: 5%;
+  --color-contrast-high-l: 26%;
+  --color-contrast-high: hsl(
+    var(--color-contrast-high-h),
+    var(--color-contrast-high-s),
+    var(--color-contrast-high-l)
+  );
+
+  --color-contrast-higher-h: 203;
+  --color-contrast-higher-s: 13%;
+  --color-contrast-higher-l: 12%;
+  --color-contrast-higher: hsl(
+    var(--color-contrast-higher-h),
+    var(--color-contrast-higher-s),
+    var(--color-contrast-higher-l)
+  );
+
+  /* Tailwind gray-300 */
+  --color-border-h: 220;
+  --color-border-s: 13%;
+  --color-border-l: 84%;
+  --color-border: hsl(
+    var(--color-border-h),
+    var(--color-border-s),
+    var(--color-border-l)
+  );
+
+  /* ---------------------------------------------------------------
+     NOT in the original stylesheet's :root block.
+     --color-accent is REFERENCED by the site (.link.color-accent,
+     .text-component mark highlight) but its -h/-s/-l values are never
+     defined here — likely set in a separate file not in this export.
+     --color-secondary does not exist in the source at all; Nucleo's
+     system only has primary + success/warning/error + neutrals.
+     Values below are inferred to sit alongside the existing palette
+     (a warm amber/gold, tonal opposite of the violet primary) —
+     replace with the real values if you find them, or your own pick.
+     --------------------------------------------------------------- */
+  --color-accent-darker-h: 38;
+  --color-accent-darker-s: 92%;
+  --color-accent-darker-l: 42%;
+  --color-accent-darker: hsl(
+    var(--color-accent-darker-h),
+    var(--color-accent-darker-s),
+    var(--color-accent-darker-l)
+  );
+
+  --color-accent-dark-h: 38;
+  --color-accent-dark-s: 92%;
+  --color-accent-dark-l: 47%;
+  --color-accent-dark: hsl(
+    var(--color-accent-dark-h),
+    var(--color-accent-dark-s),
+    var(--color-accent-dark-l)
+  );
+
+  --color-accent-h: 38;
+  --color-accent-s: 92%;
+  --color-accent-l: 52%;
+  --color-accent: hsl(
+    var(--color-accent-h),
+    var(--color-accent-s),
+    var(--color-accent-l)
+  );
+
+  --color-accent-light-h: 38;
+  --color-accent-light-s: 92%;
+  --color-accent-light-l: 60%;
+  --color-accent-light: hsl(
+    var(--color-accent-light-h),
+    var(--color-accent-light-s),
+    var(--color-accent-light-l)
+  );
+
+  --color-accent-lighter-h: 38;
+  --color-accent-lighter-s: 92%;
+  --color-accent-lighter-l: 68%;
+  --color-accent-lighter: hsl(
+    var(--color-accent-lighter-h),
+    var(--color-accent-lighter-s),
+    var(--color-accent-lighter-l)
+  );
+
+  /* Not a Nucleo token — added only if you want a true "secondary"
+     brand color distinct from primary/accent. Teal, complementary
+     to the violet primary. Delete this block if unwanted. */
+  --color-secondary-darker-h: 170;
+  --color-secondary-darker-s: 78%;
+  --color-secondary-darker-l: 30%;
+  --color-secondary-darker: hsl(
+    var(--color-secondary-darker-h),
+    var(--color-secondary-darker-s),
+    var(--color-secondary-darker-l)
+  );
+
+  --color-secondary-dark-h: 170;
+  --color-secondary-dark-s: 78%;
+  --color-secondary-dark-l: 34%;
+  --color-secondary-dark: hsl(
+    var(--color-secondary-dark-h),
+    var(--color-secondary-dark-s),
+    var(--color-secondary-dark-l)
+  );
+
+  --color-secondary-h: 170;
+  --color-secondary-s: 78%;
+  --color-secondary-l: 38%;
+  --color-secondary: hsl(
+    var(--color-secondary-h),
+    var(--color-secondary-s),
+    var(--color-secondary-l)
+  );
+
+  --color-secondary-light-h: 170;
+  --color-secondary-light-s: 78%;
+  --color-secondary-light-l: 46%;
+  --color-secondary-light: hsl(
+    var(--color-secondary-light-h),
+    var(--color-secondary-light-s),
+    var(--color-secondary-light-l)
+  );
+
+  --color-secondary-lighter-h: 170;
+  --color-secondary-lighter-s: 78%;
+  --color-secondary-lighter-l: 54%;
+  --color-secondary-lighter: hsl(
+    var(--color-secondary-lighter-h),
+    var(--color-secondary-lighter-s),
+    var(--color-secondary-lighter-l)
+  );
+}
+
+/* ================================================================== */
+/* COLORS — DARK                                                      */
+/* ================================================================== */
+[data-theme="dark"] {
+  --color-primary-darker-h: 252;
+  --color-primary-darker-s: 99%;
+  --color-primary-darker-l: 63%;
+  --color-primary-darker: hsl(
+    var(--color-primary-darker-h),
+    var(--color-primary-darker-s),
+    var(--color-primary-darker-l)
+  );
+
+  --color-primary-dark-h: 252;
+  --color-primary-dark-s: 99%;
+  --color-primary-dark-l: 67%;
+  --color-primary-dark: hsl(
+    var(--color-primary-dark-h),
+    var(--color-primary-dark-s),
+    var(--color-primary-dark-l)
+  );
+
+  --color-primary-h: 252;
+  --color-primary-s: 99%;
+  --color-primary-l: 71%;
+  --color-primary: hsl(
+    var(--color-primary-h),
+    var(--color-primary-s),
+    var(--color-primary-l)
+  );
+
+  --color-primary-light-h: 252;
+  --color-primary-light-s: 99%;
+  --color-primary-light-l: 75%;
+  --color-primary-light: hsl(
+    var(--color-primary-light-h),
+    var(--color-primary-light-s),
+    var(--color-primary-light-l)
+  );
+
+  --color-primary-lighter-h: 252;
+  --color-primary-lighter-s: 99%;
+  --color-primary-lighter-l: 79%;
+  --color-primary-lighter: hsl(
+    var(--color-primary-lighter-h),
+    var(--color-primary-lighter-s),
+    var(--color-primary-lighter-l)
+  );
+
+  --color-black-h: 203;
+  --color-black-s: 13%;
+  --color-black-l: 12%;
+  --color-black: hsl(
+    var(--color-black-h),
+    var(--color-black-s),
+    var(--color-black-l)
+  );
+
+  --color-white-h: 0;
+  --color-white-s: 0%;
+  --color-white-l: 100%;
+  --color-white: hsl(
+    var(--color-white-h),
+    var(--color-white-s),
+    var(--color-white-l)
+  );
+
+  --color-warning-darker-h: 28;
+  --color-warning-darker-s: 100%;
+  --color-warning-darker-l: 66%;
+  --color-warning-darker: hsl(
+    var(--color-warning-darker-h),
+    var(--color-warning-darker-s),
+    var(--color-warning-darker-l)
+  );
+
+  --color-warning-dark-h: 28;
+  --color-warning-dark-s: 100%;
+  --color-warning-dark-l: 71%;
+  --color-warning-dark: hsl(
+    var(--color-warning-dark-h),
+    var(--color-warning-dark-s),
+    var(--color-warning-dark-l)
+  );
+
+  --color-warning-h: 28;
+  --color-warning-s: 100%;
+  --color-warning-l: 76%;
+  --color-warning: hsl(
+    var(--color-warning-h),
+    var(--color-warning-s),
+    var(--color-warning-l)
+  );
+
+  --color-warning-light-h: 28;
+  --color-warning-light-s: 100%;
+  --color-warning-light-l: 82%;
+  --color-warning-light: hsl(
+    var(--color-warning-light-h),
+    var(--color-warning-light-s),
+    var(--color-warning-light-l)
+  );
+
+  --color-warning-lighter-h: 28;
+  --color-warning-lighter-s: 100%;
+  --color-warning-lighter-l: 88%;
+  --color-warning-lighter: hsl(
+    var(--color-warning-lighter-h),
+    var(--color-warning-lighter-s),
+    var(--color-warning-lighter-l)
+  );
+
+  --color-success-darker-h: 163;
+  --color-success-darker-s: 100%;
+  --color-success-darker-l: 28%;
+  --color-success-darker: hsl(
+    var(--color-success-darker-h),
+    var(--color-success-darker-s),
+    var(--color-success-darker-l)
+  );
+
+  --color-success-dark-h: 163;
+  --color-success-dark-s: 100%;
+  --color-success-dark-l: 30%;
+  --color-success-dark: hsl(
+    var(--color-success-dark-h),
+    var(--color-success-dark-s),
+    var(--color-success-dark-l)
+  );
+
+  --color-success-h: 163;
+  --color-success-s: 100%;
+  --color-success-l: 33%;
+  --color-success: hsl(
+    var(--color-success-h),
+    var(--color-success-s),
+    var(--color-success-l)
+  );
+
+  --color-success-light-h: 163;
+  --color-success-light-s: 100%;
+  --color-success-light-l: 37%;
+  --color-success-light: hsl(
+    var(--color-success-light-h),
+    var(--color-success-light-s),
+    var(--color-success-light-l)
+  );
+
+  --color-success-lighter-h: 163;
+  --color-success-lighter-s: 100%;
+  --color-success-lighter-l: 41%;
+  --color-success-lighter: hsl(
+    var(--color-success-lighter-h),
+    var(--color-success-lighter-s),
+    var(--color-success-lighter-l)
+  );
+
+  --color-error-darker-h: 347;
+  --color-error-darker-s: 83%;
+  --color-error-darker-l: 47%;
+  --color-error-darker: hsl(
+    var(--color-error-darker-h),
+    var(--color-error-darker-s),
+    var(--color-error-darker-l)
+  );
+
+  --color-error-dark-h: 347;
+  --color-error-dark-s: 83%;
+  --color-error-dark-l: 53%;
+  --color-error-dark: hsl(
+    var(--color-error-dark-h),
+    var(--color-error-dark-s),
+    var(--color-error-dark-l)
+  );
+
+  --color-error-h: 347;
+  --color-error-s: 83%;
+  --color-error-l: 60%;
+  --color-error: hsl(
+    var(--color-error-h),
+    var(--color-error-s),
+    var(--color-error-l)
+  );
+
+  --color-error-light-h: 347;
+  --color-error-light-s: 83%;
+  --color-error-light-l: 67%;
+  --color-error-light: hsl(
+    var(--color-error-light-h),
+    var(--color-error-light-s),
+    var(--color-error-light-l)
+  );
+
+  --color-error-lighter-h: 347;
+  --color-error-lighter-s: 83%;
+  --color-error-lighter-l: 73%;
+  --color-error-lighter: hsl(
+    var(--color-error-lighter-h),
+    var(--color-error-lighter-s),
+    var(--color-error-lighter-l)
+  );
+
+  --color-bg-darker-h: 197;
+  --color-bg-darker-s: 7%;
+  --color-bg-darker-l: 4%;
+  --color-bg-darker: hsl(
+    var(--color-bg-darker-h),
+    var(--color-bg-darker-s),
+    var(--color-bg-darker-l)
+  );
+
+  --color-bg-dark-h: 197;
+  --color-bg-dark-s: 7%;
+  --color-bg-dark-l: 9%;
+  --color-bg-dark: hsl(
+    var(--color-bg-dark-h),
+    var(--color-bg-dark-s),
+    var(--color-bg-dark-l)
+  );
+
+  --color-bg-h: 197;
+  --color-bg-s: 7%;
+  --color-bg-l: 12%;
+  --color-bg: hsl(var(--color-bg-h), var(--color-bg-s), var(--color-bg-l));
+
+  --color-bg-light-h: 197;
+  --color-bg-light-s: 7%;
+  --color-bg-light-l: 16%;
+  --color-bg-light: hsl(
+    var(--color-bg-light-h),
+    var(--color-bg-light-s),
+    var(--color-bg-light-l)
+  );
+
+  --color-bg-lighter-h: 197;
+  --color-bg-lighter-s: 7%;
+  --color-bg-lighter-l: 22%;
+  --color-bg-lighter: hsl(
+    var(--color-bg-lighter-h),
+    var(--color-bg-lighter-s),
+    var(--color-bg-lighter-l)
+  );
+
+  --color-contrast-lower-h: 180;
+  --color-contrast-lower-s: 3%;
+  --color-contrast-lower-l: 27%;
+  --color-contrast-lower: hsl(
+    var(--color-contrast-lower-h),
+    var(--color-contrast-lower-s),
+    var(--color-contrast-lower-l)
+  );
+
+  --color-contrast-low-h: 180;
+  --color-contrast-low-s: 3%;
+  --color-contrast-low-l: 43%;
+  --color-contrast-low: hsl(
+    var(--color-contrast-low-h),
+    var(--color-contrast-low-s),
+    var(--color-contrast-low-l)
+  );
+
+  --color-contrast-medium-h: 180;
+  --color-contrast-medium-s: 3%;
+  --color-contrast-medium-l: 54%;
+  --color-contrast-medium: hsl(
+    var(--color-contrast-medium-h),
+    var(--color-contrast-medium-s),
+    var(--color-contrast-medium-l)
+  );
+
+  --color-contrast-high-h: 180;
+  --color-contrast-high-s: 3%;
+  --color-contrast-high-l: 82%;
+  --color-contrast-high: hsl(
+    var(--color-contrast-high-h),
+    var(--color-contrast-high-s),
+    var(--color-contrast-high-l)
+  );
+
+  --color-contrast-higher-h: 180;
+  --color-contrast-higher-s: 3%;
+  --color-contrast-higher-l: 98%;
+  --color-contrast-higher: hsl(
+    var(--color-contrast-higher-h),
+    var(--color-contrast-higher-s),
+    var(--color-contrast-higher-l)
+  );
+
+  --color-border-h: 220;
+  --color-border-s: 13%;
+  --color-border-l: 22%;
+  --color-border: hsl(
+    var(--color-border-h),
+    var(--color-border-s),
+    var(--color-border-l)
+  );
+
+  /* inferred accent / secondary — dark mode (brightened, same pattern as primary) */
+  --color-accent-darker-h: 38;
+  --color-accent-darker-s: 95%;
+  --color-accent-darker-l: 55%;
+  --color-accent-darker: hsl(
+    var(--color-accent-darker-h),
+    var(--color-accent-darker-s),
+    var(--color-accent-darker-l)
+  );
+
+  --color-accent-dark-h: 38;
+  --color-accent-dark-s: 95%;
+  --color-accent-dark-l: 60%;
+  --color-accent-dark: hsl(
+    var(--color-accent-dark-h),
+    var(--color-accent-dark-s),
+    var(--color-accent-dark-l)
+  );
+
+  --color-accent-h: 38;
+  --color-accent-s: 95%;
+  --color-accent-l: 65%;
+  --color-accent: hsl(
+    var(--color-accent-h),
+    var(--color-accent-s),
+    var(--color-accent-l)
+  );
+
+  --color-accent-light-h: 38;
+  --color-accent-light-s: 95%;
+  --color-accent-light-l: 72%;
+  --color-accent-light: hsl(
+    var(--color-accent-light-h),
+    var(--color-accent-light-s),
+    var(--color-accent-light-l)
+  );
+
+  --color-accent-lighter-h: 38;
+  --color-accent-lighter-s: 95%;
+  --color-accent-lighter-l: 79%;
+  --color-accent-lighter: hsl(
+    var(--color-accent-lighter-h),
+    var(--color-accent-lighter-s),
+    var(--color-accent-lighter-l)
+  );
+
+  --color-secondary-darker-h: 170;
+  --color-secondary-darker-s: 80%;
+  --color-secondary-darker-l: 45%;
+  --color-secondary-darker: hsl(
+    var(--color-secondary-darker-h),
+    var(--color-secondary-darker-s),
+    var(--color-secondary-darker-l)
+  );
+
+  --color-secondary-dark-h: 170;
+  --color-secondary-dark-s: 80%;
+  --color-secondary-dark-l: 50%;
+  --color-secondary-dark: hsl(
+    var(--color-secondary-dark-h),
+    var(--color-secondary-dark-s),
+    var(--color-secondary-dark-l)
+  );
+
+  --color-secondary-h: 170;
+  --color-secondary-s: 80%;
+  --color-secondary-l: 55%;
+  --color-secondary: hsl(
+    var(--color-secondary-h),
+    var(--color-secondary-s),
+    var(--color-secondary-l)
+  );
+
+  --color-secondary-light-h: 170;
+  --color-secondary-light-s: 80%;
+  --color-secondary-light-l: 62%;
+  --color-secondary-light: hsl(
+    var(--color-secondary-light-h),
+    var(--color-secondary-light-s),
+    var(--color-secondary-light-l)
+  );
+
+  --color-secondary-lighter-h: 170;
+  --color-secondary-lighter-s: 80%;
+  --color-secondary-lighter-l: 69%;
+  --color-secondary-lighter: hsl(
+    var(--color-secondary-lighter-h),
+    var(--color-secondary-lighter-s),
+    var(--color-secondary-lighter-l)
+  );
+}
+
+/* ================================================================== */
+/* GRADIENTS                                                          */
+/* ================================================================== */
+:root,
+[data-theme="default"] {
+  --gradient-contrast-lower-stop-1-h: 203;
+  --gradient-contrast-lower-stop-1-s: 13%;
+  --gradient-contrast-lower-stop-1-l: 12%, 0.1;
+  --gradient-contrast-lower-stop-1: hsl(203, 13%, 12%, 0.1);
+  --gradient-contrast-lower-stop-2-h: 203;
+  --gradient-contrast-lower-stop-2-s: 13%;
+  --gradient-contrast-lower-stop-2-l: 12%, 0;
+  --gradient-contrast-lower-stop-2: hsl(203, 13%, 12%, 0);
+}
+
+[data-theme="dark"] {
+  --gradient-contrast-lower-stop-1-h: 180;
+  --gradient-contrast-lower-stop-1-s: 3%;
+  --gradient-contrast-lower-stop-1-l: 98%, 0.1;
+  --gradient-contrast-lower-stop-1: hsl(180, 3%, 98%, 0.1);
+  --gradient-contrast-lower-stop-2-h: 180;
+  --gradient-contrast-lower-stop-2-s: 3%;
+  --gradient-contrast-lower-stop-2-l: 98%, 0;
+  --gradient-contrast-lower-stop-2: hsl(180, 3%, 98%, 0);
+}
+
+/* ================================================================== */
+/* BASE ELEMENT DEFAULTS (uses the tokens above)                      */
+/* ================================================================== */
+@layer base {
+body {
+  background-color: var(--color-bg, white);
+  color: var(--color-contrast-high);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+a {
+  color: var(--color-primary, hsl(250, 100%, 69%));
+}
+
+h1,
+h2,
+h3,
+h4,
+.h1,
+.h2,
+.h3,
+.h4 {
+  color: var(--color-contrast-higher);
+  line-height: 1;
+  font-weight: 500;
+  font-family: var(--font-heading);
+  letter-spacing: -0.025em;
+}
+
+h1,
+.h1 {
+  font-size: var(--text-2xl);
+}
+h2,
+.h2 {
+  font-size: var(--text-xl);
+}
+h3,
+.h3 {
+  font-size: var(--text-lg);
+}
+h4,
+.h4 {
+  font-size: var(--text-md);
+}
+small {
+  font-size: var(--text-sm);
+}
+}
+
+/* ================================================================== */
+/* BUTTONS                                                            */
+/* ================================================================== */
+.btn {
+  position: relative;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at top,
+    hsla(var(--color-white-h), var(--color-white-s), var(--color-white-l), 1),
+    hsla(var(--color-white-h), var(--color-white-s), var(--color-white-l), 0)
+  );
+  mix-blend-mode: overlay;
+  background-size: 100% 200%;
+  background-position: 0% 100%;
+  transition: background 0.3s;
+}

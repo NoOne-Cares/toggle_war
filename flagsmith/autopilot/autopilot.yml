@@ -1,0 +1,19 @@
+# What Autopilot watches, and what it does when a guardrail is breached.
+# ${NAME} is replaced with the environment variable NAME.
+alpha: 0.05            # false alarm rate, valid however often it checks
+intervalSeconds: 30
+
+experiments:
+  - name: smart-slots
+    environmentKey: ${CLIENT_KEY_LOCAL}
+    feature: smart_slots
+    minPerVariant: 5
+    srm: true
+    # complete_control: end the experiment and serve control to everyone
+    # pause: pause it; kill_flag: turn the flag named in killFlag on
+    action: complete_control
+    guardrails:
+      - event: booking_conflict
+        worseWhen: higher
+      - event: past_closing
+        worseWhen: higher

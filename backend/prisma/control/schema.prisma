@@ -1,0 +1,470 @@
+// =====================================================================
+// CONTROL-PLANE database — one shared database for the whole platform.
+// Holds the organization registry and platform/super-admin accounts.
+// No clinic data (users, roles, invites, sessions) lives here — that's
+// in tenant databases (see prisma/tenant/schema.prisma), which by
+// default is ONE shared database every organization's rows live in
+// (still scoped by organization_id, same as before). Organization.databaseUrl
+// is what every tenant-data query resolves through to find the right
+// physical database — so an organization can be moved onto its own
+// dedicated database later (see scripts/separate-tenant-database.ts)
+// just by copying its rows and updating this one field. No application
+// code needs to change either way, since it never assumes "shared" or
+// "dedicated" — it just asks the registry.
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/control-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CONTROL_DATABASE_URL")
+}
+
+enum OrganizationStatus {
+  trial
+  active
+  suspended
+  cancelled
+
+  @@map("organization_status")
+}
+
+enum UserStatus {
+  active
+  invited
+  disabled
+
+  @@map("user_status")
+}
+
+model Organization {
+  id                       String             @id @default(uuid()) @db.Uuid
+  name                     String
+  slug                     String             @unique
+  countryCode              String             @default("IN") @map("country_code")
+  status                   OrganizationStatus @default(trial)
+  settings                 Json               @default("{}")
+  addressLine1             String             @map("address_line1")
+  addressLine2             String?            @map("address_line2")
+  city                     String
+  state                    String
+  postalCode               String             @map("postal_code")
+  clinicRegistrationNumber String             @unique @map("clinic_registration_number")
+  contactNumbers           String[]           @map("contact_numbers")
+
+  // 24h "HH:MM" clinic hours, defaulting to 8am-8pm. Used by
+  // AppointmentService.book() to schedule the day's first walk-in booking
+  // when no start time is given (see appointment.service.ts). Editable via
+  // PATCH /organization/hours (Org Admin only).
+  openingTime String @default("08:00") @map("opening_time")
+  closingTime String @default("20:00") @map("closing_time")
+
+  // IANA timezone name (e.g. "Asia/Kolkata"). Used to resolve what "today"
+  // means for GET /appointments/today and the range=day/week/month filter
+  // on GET /appointments — without this, "today" was computed in raw UTC,
+  // which drifts from the clinic's actual calendar day for several hours
+  // around midnight in any timezone ahead of UTC. Editable via
+  // PATCH /organization (Org Admin only).
+  timezone String @default("Asia/Kolkata") @map("timezone")
+
+  // Storage/subscription — see the `plans` table for what each tier allows.
+  // A null planId (shouldn't normally happen post-registration, but the
+  // column is nullable for safety) is treated as zero storage allowance by
+  // checkStorageQuota() in src/lib/storage-quota.ts.
+  planId String? @map("plan_id") @db.Uuid
+  plan   Plan?   @relation(fields: [planId], references: [id])
+
+  // Running total of object-storage bytes this org has uploaded (photos,
+  // etc.), kept in sync by src/lib/storage-quota.ts — never computed by
+  // summing objects on read, since that doesn't scale.
+  storageUsedBytes BigInt @default(0) @map("storage_used_bytes")
+
+  // Storage granted by hand on top of the plan (a comp, or a deal paid out
+  // of band). Paid storage add-ons are NOT added here — they're counted
+  // live from subscription_addons, so a lapsed add-on drops off by itself.
+  extraStorageBytes BigInt @default(0) @map("extra_storage_bytes")
+
+  // Set when `status` transitions to 'cancelled' (see admin.service.ts
+  // updateOrganizationStatus) and cleared if reactivated.
+  cancelledAt DateTime? @map("cancelled_at")
+
+  // When this org becomes eligible for a data wipe. Set by an admin
+  // cancellation (cancelledAt + 30 days) or by the subscription-lifecycle
+  // worker once a trial or unpaid subscription runs out; cleared again if
+  // the org pays or is reactivated. Nothing wipes automatically — this is a
+  // marker for a manual purge (src/lib/tenant-purge.ts).
+  purgeAfter DateTime? @map("purge_after") @db.Timestamptz(3)
+
+  // Free plan only: access is locked once this passes (see
+  // modules/subscription/entitlement.service.ts).
+  trialEndsAt DateTime? @map("trial_ends_at") @db.Timestamptz(3)
+
+  // Which price book this org pays from — resolved from countryCode at
+  // registration, changeable only by a super-admin (so a clinic can't pick
+  // a cheaper region by editing its address).
+  pricingRegionId String?        @map("pricing_region_id") @db.Uuid
+  pricingRegion   PricingRegion? @relation(fields: [pricingRegionId], references: [id])
+
+  subscription Subscription?
+  addons       SubscriptionAddon[]
+
+  // Set once the 30-day wipe has actually run, so the retention job never
+  // reprocesses an org twice.
+  dataPurgedAt DateTime? @map("data_purged_at")
+
+  // Which physical database this org's tenant data (users/roles/invites/
+  // sessions) currently lives in. Defaults to the shared tenant database
+  // for every new org. NEVER expose this field in any API response — it's
+  // a credential.
+  databaseUrl String @map("database_url")
+
+  // Set only once this org has been split onto its own dedicated database
+  // (null = still living in the shared database). Also doubles as that
+  // database's name.
+  dedicatedDatabaseName String? @unique @map("dedicated_database_name")
+
+  // True once the org's admin has verified their signup OTP (checked
+  // against the tenant DB's User row at verification time, then mirrored
+  // here so registration-conflict checks don't need to open every
+  // candidate tenant database just to see if it's an abandoned signup).
+  ownerVerified Boolean @default(false) @map("owner_verified")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([slug], map: "idx_organizations_slug")
+  @@map("organizations")
+}
+
+model SuperAdmin {
+  id           String     @id @default(uuid()) @db.Uuid
+  fullName     String     @map("full_name")
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  status       UserStatus @default(active)
+  lastLoginAt  DateTime?  @map("last_login_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  sessions SuperAdminSession[]
+
+  @@map("super_admins")
+}
+
+model SuperAdminSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  superAdminId     String    @map("super_admin_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash")
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address") @db.Inet
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id], onDelete: Cascade)
+
+  @@index([superAdminId], map: "idx_super_admin_sessions_admin")
+  @@map("super_admin_sessions")
+}
+
+// =====================================================================
+// SUBSCRIPTION PLANS
+// Free (30-day trial) / Pro / Pro+, seeded in the add_subscriptions
+// migration. What a plan *allows* lives here; what it *costs* lives in
+// plan_prices, per pricing region. Nothing in the app hardcodes plan names
+// or numbers — entitlement.service.ts reads everything through these rows.
+// Legacy plans (Trial/Starter/Growth/Clinic Pro) are kept with
+// is_active = false and code = null.
+// =====================================================================
+model Plan {
+  id   String  @id @default(uuid()) @db.Uuid
+  name String  @unique
+  // Stable identifier the code and API use: free | pro | pro_plus.
+  code String? @unique
+
+  // Null = unlimited storage for this plan. (No plan currently uses this —
+  // the product decision was to not offer an unlimited tier.)
+  storageLimitBytes BigInt? @map("storage_limit_bytes")
+
+  // Feature keys gated by requireFeature() — e.g. analytics,
+  // advanced_billing, dedicated_db, priority_support. Core clinic modules
+  // aren't listed; every plan has them.
+  features String[] @default([])
+
+  // Patient-message allowance per calendar month (UTC), before any
+  // message-pack credits. See src/lib/message-quota.ts.
+  whatsappMessagesPerMonth Int @default(0) @map("whatsapp_messages_per_month")
+  smsMessagesPerMonth      Int @default(0) @map("sms_messages_per_month")
+
+  // Set only on the free plan: how long a new org may use it.
+  trialDays Int? @map("trial_days")
+
+  // Display price for India; plan_prices is what's actually charged.
+  priceMonthly        Decimal  @db.Decimal(12, 2) @map("price_monthly")
+  overagePricePer10gb Decimal? @db.Decimal(12, 2) @map("overage_price_per_10gb")
+
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organizations Organization[]
+  prices        PlanPrice[]
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+// A price book per market. Prices are set by hand for each region to suit
+// local purchasing power — they are never FX conversions of the INR price.
+// A country belongs to at most one region; a country not listed in any
+// region falls back to the is_default one.
+model PricingRegion {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  name         String
+  // ISO 4217, e.g. INR, USD, EUR.
+  currency     String
+  // ISO 3166-1 alpha-2 codes.
+  countryCodes String[] @map("country_codes")
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organizations Organization[]
+  planPrices    PlanPrice[]
+  addonPrices   AddonPrice[]
+
+  @@map("pricing_regions")
+}
+
+enum BillingInterval {
+  monthly
+  yearly
+
+  @@map("billing_interval")
+}
+
+model PlanPrice {
+  id       String          @id @default(uuid()) @db.Uuid
+  planId   String          @map("plan_id") @db.Uuid
+  regionId String          @map("region_id") @db.Uuid
+  interval BillingInterval @default(monthly)
+  amount   Decimal         @db.Decimal(12, 2)
+  // Filled by scripts/sync-razorpay-plans.ts. Checkout refuses a price
+  // that hasn't been synced yet.
+  razorpayPlanId String? @unique @map("razorpay_plan_id")
+  isActive       Boolean @default(true) @map("is_active")
+
+  plan   Plan          @relation(fields: [planId], references: [id])
+  region PricingRegion @relation(fields: [regionId], references: [id])
+
+  @@unique([planId, regionId, interval])
+  @@map("plan_prices")
+}
+
+enum AddonKind {
+  storage
+  whatsapp
+  sms
+
+  @@map("addon_kind")
+}
+
+enum AddonBilling {
+  // Billed every month as its own Razorpay subscription (with a quantity).
+  recurring
+  // Bought once; becomes MessageCredit rows.
+  one_time
+
+  @@map("addon_billing")
+}
+
+model Addon {
+  id      String       @id @default(uuid()) @db.Uuid
+  code    String       @unique
+  name    String
+  kind    AddonKind
+  billing AddonBilling
+  // Bytes for a storage add-on, messages for a message pack — per unit of quantity.
+  unitAmount BigInt  @map("unit_amount")
+  // One-time packs only: how long the credits last.
+  validityDays Int?    @map("validity_days")
+  isActive     Boolean @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  prices        AddonPrice[]
+  subscriptions SubscriptionAddon[]
+
+  @@map("addons")
+}
+
+model AddonPrice {
+  id             String  @id @default(uuid()) @db.Uuid
+  addonId        String  @map("addon_id") @db.Uuid
+  regionId       String  @map("region_id") @db.Uuid
+  amount         Decimal @db.Decimal(12, 2)
+  // Recurring add-ons only (one-time packs are charged as a Razorpay order).
+  razorpayPlanId String? @unique @map("razorpay_plan_id")
+  isActive       Boolean @default(true) @map("is_active")
+
+  addon  Addon         @relation(fields: [addonId], references: [id])
+  region PricingRegion @relation(fields: [regionId], references: [id])
+
+  @@unique([addonId, regionId])
+  @@map("addon_prices")
+}
+
+enum SubscriptionStatus {
+  // Checkout started, first payment not confirmed yet. Grants nothing.
+  pending
+  active
+  // A renewal payment failed; Razorpay is retrying.
+  past_due
+  cancelled
+
+  @@map("subscription_status")
+}
+
+// The org's paid plan subscription — one row per org. A free-trial org has
+// none. Access is decided by `paidThrough`, not by `status`: an org has
+// full access until paidThrough, then grace, then read-only, then locked
+// (see entitlement.service.ts). That way a missed webhook can never leave
+// an unpaid org with access, and nothing has to flip a flag on time.
+model Subscription {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @unique @map("organization_id") @db.Uuid
+  planId         String             @map("plan_id") @db.Uuid
+  interval       BillingInterval    @default(monthly)
+  status         SubscriptionStatus
+
+  // Price snapshot at purchase — a later price change never touches a
+  // running subscription.
+  currency String
+  amount   Decimal @db.Decimal(12, 2)
+
+  // Null only for a manual (admin-granted) subscription that never expires.
+  paidThrough DateTime? @map("paid_through") @db.Timestamptz(3)
+
+  // Null for a manual subscription (comp, bank transfer, migrated legacy plan).
+  razorpaySubscriptionId String? @unique @map("razorpay_subscription_id")
+  // Scheduled downgrade, applied when Razorpay starts the next cycle on it.
+  pendingPlanId          String? @map("pending_plan_id") @db.Uuid
+  cancelAtPeriodEnd      Boolean @default(false) @map("cancel_at_period_end")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         Plan         @relation(fields: [planId], references: [id])
+
+  @@map("subscriptions")
+}
+
+// A recurring add-on (storage today). One row per org per add-on; the
+// quantity is how many units (e.g. 3 × 10 GB). Counts toward the org's
+// limits only while paidThrough (plus a short grace) hasn't passed — an
+// unpaid add-on takes away only its own quota, never the account.
+model SubscriptionAddon {
+  id                     String             @id @default(uuid()) @db.Uuid
+  organizationId         String             @map("organization_id") @db.Uuid
+  addonId                String             @map("addon_id") @db.Uuid
+  quantity               Int
+  status                 SubscriptionStatus
+  currency               String
+  unitPrice              Decimal            @map("unit_price") @db.Decimal(12, 2)
+  paidThrough            DateTime?          @map("paid_through") @db.Timestamptz(3)
+  razorpaySubscriptionId String?            @unique @map("razorpay_subscription_id")
+  cancelAtPeriodEnd      Boolean            @default(false) @map("cancel_at_period_end")
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  addon        Addon        @relation(fields: [addonId], references: [id])
+
+  @@unique([organizationId, addonId])
+  @@map("subscription_addons")
+}
+
+// Prepaid message credits from a one-time pack. Used after the plan's
+// monthly allowance, oldest-expiring first.
+model MessageCredit {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  channel         AddonKind
+  remaining       Int
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  // The Razorpay payment that bought it — unique so a replayed webhook
+  // can't grant the same pack twice.
+  razorpayPaymentId String? @unique @map("razorpay_payment_id")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId, channel, expiresAt], map: "idx_message_credits_org")
+  @@map("message_credits")
+}
+
+// Metered usage per calendar month (UTC). metric is e.g. "whatsapp", "sms".
+model UsageCounter {
+  organizationId String   @map("organization_id") @db.Uuid
+  metric         String
+  periodStart    DateTime @map("period_start") @db.Date
+  used           Int      @default(0)
+
+  @@id([organizationId, metric, periodStart])
+  @@map("usage_counters")
+}
+
+// Every Razorpay webhook we've processed, keyed by its event id, so a
+// redelivered event is a no-op.
+model PaymentWebhookEvent {
+  eventId     String   @id @map("event_id")
+  event       String
+  payload     Json
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("payment_webhook_events")
+}
+
+// What the platform charged an org (SaaS billing — not a clinic's patient
+// invoices). One row per captured Razorpay payment.
+model BillingInvoice {
+  id                     String    @id @default(uuid()) @db.Uuid
+  organizationId         String    @map("organization_id") @db.Uuid
+  razorpayPaymentId      String    @unique @map("razorpay_payment_id")
+  razorpaySubscriptionId String?   @map("razorpay_subscription_id")
+  description            String
+  currency               String
+  amount                 Decimal   @db.Decimal(12, 2)
+  periodStart            DateTime? @map("period_start") @db.Timestamptz(3)
+  periodEnd              DateTime? @map("period_end") @db.Timestamptz(3)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt], map: "idx_billing_invoices_org")
+  @@map("billing_invoices")
+}
+
+// =====================================================================
+// PLATFORM AUDIT LOG
+// Super-admin actions (org status/plan changes, org deletion, platform
+// logins). Append-only via DB trigger. Kept after an org's data is purged —
+// holds no patient data, and records that the org existed and was removed.
+// =====================================================================
+model PlatformAuditLog {
+  id                   String   @id @default(uuid()) @db.Uuid
+  superAdminId         String?  @map("super_admin_id") @db.Uuid
+  action               String
+  entityType           String   @map("entity_type")
+  entityId             String?  @map("entity_id") @db.Uuid
+  targetOrganizationId String?  @map("target_organization_id") @db.Uuid
+  changes              Json?
+  metadata             Json?
+  ipAddress            String?  @map("ip_address") @db.Inet
+  userAgent            String?  @map("user_agent")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt], map: "idx_platform_audit_logs_created_at")
+  @@index([targetOrganizationId, createdAt], map: "idx_platform_audit_logs_org")
+  @@index([superAdminId, createdAt], map: "idx_platform_audit_logs_admin")
+  @@map("platform_audit_logs")
+}

@@ -1,0 +1,1163 @@
+// =====================================================================
+// TENANT schema — applied to whichever physical database an org's data
+// currently lives in (see prisma/control/schema.prisma for how that's
+// resolved). By default many organizations share ONE tenant database,
+// so every model here is still scoped by organization_id, with RLS
+// policies as defense-in-depth — same as a single-database multi-tenant
+// app would look. If an org is later moved to its own dedicated
+// database, this exact same schema applies there too; organization_id
+// just happens to be constant for every row in that database. Either
+// way, application code queries through the same tenant client and
+// always filters by organization_id, so nothing needs to change.
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/tenant-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("TENANT_TEMPLATE_DATABASE_URL")
+}
+
+enum UserStatus {
+  active
+  invited
+  disabled
+
+  @@map("user_status")
+}
+
+enum InviteStatus {
+  pending
+  accepted
+  revoked
+  expired
+
+  @@map("invite_status")
+}
+
+enum PreferredChannel {
+  whatsapp
+  sms
+  email
+
+  @@map("preferred_channel")
+}
+
+enum AppointmentStatus {
+  requested
+  confirmed
+  checked_in
+  in_consultation
+  completed
+  cancelled
+  no_show
+  rescheduled
+
+  @@map("appointment_status")
+}
+
+// Who/what originated the booking. Every booking — staff UI, WhatsApp bot,
+// or the public per-doctor booking link — goes through the same
+// AppointmentService.book(), which derives this from the caller rather than
+// trusting a client-supplied value (see appointment.service.ts).
+enum AppointmentSource {
+  doctor
+  receptionist
+  admin
+  whatsapp_bot
+  booking_link
+  walk_in
+
+  @@map("appointment_source")
+}
+
+model Role {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  name           String
+  isSystem       Boolean @default(false) @map("is_system")
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+  invites         Invite[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId], map: "idx_roles_org")
+  @@map("roles")
+}
+
+model Permission {
+  id    String @id @default(uuid()) @db.Uuid
+  code  String @unique
+  label String
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                 String     @id @default(uuid()) @db.Uuid
+  organizationId     String     @map("organization_id") @db.Uuid
+  firstName          String     @map("first_name")
+  lastName           String     @map("last_name")
+  email              String?
+  phone              String?
+  department         String?
+  registrationNumber String?    @map("registration_number")
+  colorCode          String?    @map("color_code")
+  photoUrl           String?    @map("photo_url")
+  // R2 object key backing photoUrl (e.g. "organizations/<id>/user-photos/...")
+  // and its size at last upload — used to delete the old object and true up
+  // Organization.storageUsedBytes when the photo is replaced. Not exposed
+  // in any API response.
+  photoKey           String?    @map("photo_key")
+  photoSizeBytes      Int?      @map("photo_size_bytes")
+  passwordHash       String?    @map("password_hash")
+  mfaEnabled         Boolean    @default(false) @map("mfa_enabled")
+  mfaSecret          String?    @map("mfa_secret")
+  status             UserStatus @default(active)
+  lastLoginAt        DateTime?  @map("last_login_at")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+  deletedAt          DateTime?  @map("deleted_at")
+
+  userRoles   UserRole[]
+  sessions    UserSession[]
+  invitesSent Invite[]
+
+  patientsRegistered     Patient[]                  @relation("PatientRegisteredBy")
+  appointmentsAsDoctor   Appointment[]               @relation("AppointmentDoctor")
+  appointmentsBooked     Appointment[]               @relation("AppointmentBookedBy")
+  appointmentStatusChanges AppointmentStatusHistory[] @relation("AppointmentStatusChangedBy")
+
+  clinicalEncounters ClinicalEncounter[]
+  toothFindings      ToothFinding[]
+  toothDiagnoses     ToothDiagnosis[]
+  dentalChartEntries DentalChartEntry[]
+  treatmentPlans     TreatmentPlan[]
+  treatmentPlanItems TreatmentPlanItem[]
+  paymentsRecorded   Payment[]
+
+  labCasesAsDoctor     LabCase[]              @relation("LabCaseDoctor")
+  labCasesAssigned     LabCase[]              @relation("LabCaseAssignedBy")
+  labCasesCreated      LabCase[]              @relation("LabCaseCreatedBy")
+  labCaseStatusChanges LabCaseStatusHistory[] @relation("LabCaseStatusChangedBy")
+  labPaymentsRecorded  LabPayment[]           @relation("LabPaymentRecordedBy")
+
+  treatmentImagesUploaded TreatmentItemImage[] @relation("TreatmentImageUploadedBy")
+  treatmentImagesDeleted  TreatmentItemImage[] @relation("TreatmentImageDeletedBy")
+
+  @@unique([organizationId, email], map: "users_org_email_unique")
+  @@unique([organizationId, phone], map: "users_org_phone_unique")
+  @@unique([organizationId, registrationNumber], map: "users_org_registration_number_unique")
+  @@unique([organizationId, colorCode], map: "users_org_color_code_unique")
+  @@index([organizationId], map: "idx_users_org")
+  @@map("users")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Invite {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @map("organization_id") @db.Uuid
+  email              String
+  roleId             String       @map("role_id") @db.Uuid
+  department         String?
+  registrationNumber String?      @map("registration_number")
+  colorCode          String?      @map("color_code")
+  invitedById        String       @map("invited_by_id") @db.Uuid
+  tokenHash          String       @map("token_hash")
+  status             InviteStatus @default(pending)
+  expiresAt          DateTime     @map("expires_at")
+  acceptedAt         DateTime?    @map("accepted_at")
+  createdAt          DateTime     @default(now()) @map("created_at")
+
+  role      Role @relation(fields: [roleId], references: [id])
+  invitedBy User @relation(fields: [invitedById], references: [id])
+
+  @@index([organizationId], map: "idx_invites_org")
+  @@index([email], map: "idx_invites_email")
+  @@map("invites")
+}
+
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash")
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address") @db.Inet
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_sessions_user")
+  @@index([organizationId], map: "idx_sessions_org")
+  @@map("user_sessions")
+}
+
+// =====================================================================
+// PATIENTS & APPOINTMENT BOOKING
+// Every clinic in this product IS an organization (no separate clinic_id
+// layer) — organizationId alone scopes all rows here, same as users/roles.
+//
+// WARNING — migration drift trap: the add_patients_appointments migration
+// hand-adds several things this schema file cannot express — the trgm GIN
+// indexes on patients(full_name/phone), the generated `time_range` column
+// on appointments, and its GIST exclusion constraint. `prisma migrate dev`
+// will see those as drift and offer to DROP them back out on the next run.
+// Always use `--create-only`, hand-review the diff, and re-apply the same
+// hand-written blocks (copy them from the previous migration) before
+// running it for real — never accept an auto-generated migration that
+// touches patients/appointments without reading it first.
+// =====================================================================
+
+model Patient {
+  id                String           @id @default(uuid()) @db.Uuid
+  organizationId    String           @map("organization_id") @db.Uuid
+  firstName         String           @map("first_name")
+  lastName          String           @map("last_name")
+  age               Int?
+  gender            String?
+  phone             String
+  email             String?
+  address           Json?
+  emergencyContact  Json?            @map("emergency_contact")
+  preferredChannel  PreferredChannel @default(whatsapp) @map("preferred_channel")
+  allergies         String[]
+  medications       String[]
+  medicalHistory    Json?            @map("medical_history")
+  insuranceInfo     Json?            @map("insurance_info")
+  tags              String[]
+  // Free-text: 'walk_in' | 'referral' | 'google' | 'campaign:xyz' ... — not an
+  // enum, deliberately, since marketing/referral sources aren't a fixed set.
+  source              String?
+  referredByPatientId String?  @map("referred_by_patient_id") @db.Uuid
+
+  // Who registered this patient — auto-filled by the service layer from the
+  // authenticated caller, never accepted from the request body.
+  registeredById String? @map("registered_by") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  referredBy   Patient?      @relation("PatientReferral", fields: [referredByPatientId], references: [id])
+  referrals    Patient[]     @relation("PatientReferral")
+  registeredBy User?         @relation("PatientRegisteredBy", fields: [registeredById], references: [id])
+  appointments Appointment[]
+
+  clinicalEncounters ClinicalEncounter[]
+  toothFindings      ToothFinding[]
+  toothDiagnoses     ToothDiagnosis[]
+  dentalChartEntries DentalChartEntry[]
+  treatmentPlans     TreatmentPlan[]
+  payments           Payment[]
+  labCases           LabCase[]
+  treatmentImages    TreatmentItemImage[]
+
+  @@index([organizationId], map: "idx_patients_org")
+  @@index([organizationId, phone], map: "idx_patients_org_phone")
+  @@index([organizationId, createdAt], map: "idx_patients_org_created_at")
+  @@map("patients")
+}
+
+// A fixed catalogue rather than an org-editable table — simpler than the
+// original appointment_types lookup table, at the cost of not being
+// per-organization configurable. Revisit if clinics need custom types.
+enum AppointmentType {
+  consultation
+  cleaning
+  filling
+  root_canal
+  extraction
+  whitening
+  orthodontics
+  implant
+  surgery
+  follow_up
+  emergency
+  other
+
+  @@map("appointment_type")
+}
+
+model Appointment {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @map("organization_id") @db.Uuid
+  patientId         String            @map("patient_id") @db.Uuid
+  doctorId          String            @map("doctor_id") @db.Uuid
+  appointmentType   AppointmentType?  @map("appointment_type")
+  status            AppointmentStatus @default(requested)
+
+  // [startsAt, endsAt) — mirrored into a generated `time_range` tstzrange
+  // column by the migration so the GIST exclusion constraint (doctor_id,
+  // time_range) can enforce no-double-booking at the DB level. That
+  // exclusion constraint is the last line of defense, not the primary one —
+  // AppointmentService.book() checks availability before insert.
+  // Timestamptz (not the naive timestamp the rest of this schema currently
+  // uses) is required here: tstzrange() over a plain timestamp implicitly
+  // depends on the session timezone, which Postgres refuses to treat as
+  // IMMUTABLE for a STORED generated column below.
+  startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime @map("ends_at") @db.Timestamptz(3)
+
+  // Which channel created this booking — derived by AppointmentService.book()
+  // from the caller (their role, or 'whatsapp_bot'/'booking_link' for
+  // unauthenticated channels), never trusted from the client.
+  source AppointmentSource
+
+  // Who actually booked it — auto-filled from the authenticated caller for
+  // staff-created bookings; null for WhatsApp bot / public booking-link
+  // bookings where there is no staff user.
+  bookedById String? @map("created_by") @db.Uuid
+
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  patient       Patient                    @relation(fields: [patientId], references: [id])
+  doctor        User                       @relation("AppointmentDoctor", fields: [doctorId], references: [id])
+  bookedBy      User?                      @relation("AppointmentBookedBy", fields: [bookedById], references: [id])
+  statusHistory AppointmentStatusHistory[]
+  clinicalEncounters ClinicalEncounter[]
+  treatmentPlanItems TreatmentPlanItem[]
+
+  @@index([organizationId, status], map: "idx_appt_org_status")
+  @@index([patientId], map: "idx_appt_patient")
+  @@index([doctorId], map: "idx_appt_doctor")
+  @@index([organizationId, startsAt], map: "idx_appt_org_starts_at")
+  @@map("appointments")
+}
+
+// Append-only: never UPDATE/DELETE a row here, only INSERT (see CLAUDE.md).
+model AppointmentStatusHistory {
+  id            String             @id @default(uuid()) @db.Uuid
+  appointmentId String             @map("appointment_id") @db.Uuid
+  fromStatus    AppointmentStatus? @map("from_status")
+  toStatus      AppointmentStatus  @map("to_status")
+  changedById   String?            @map("changed_by") @db.Uuid
+  changedAt     DateTime           @default(now()) @map("changed_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  changedBy   User?       @relation("AppointmentStatusChangedBy", fields: [changedById], references: [id])
+
+  @@index([appointmentId], map: "idx_appt_status_history_appt")
+  @@map("appointment_status_history")
+}
+
+// =====================================================================
+// CLINICAL ENCOUNTERS, DENTAL CHART & TREATMENT PLANNING
+// The record of what happens when a patient actually sees a doctor: the
+// encounter itself, the findings/diagnoses recorded during it, the
+// append-only dental chart timeline, and the treatment plan (how many
+// visits, which procedures) that comes out of it. Adapted from a reference
+// design (clinical_encounter_odontogram_schema.sql) to this codebase's own
+// conventions: NUMERIC(12,2) money (never a minor-unit BIGINT), and
+// default-price lookup done in the service layer rather than a DB trigger —
+// consistent with how every other cross-field derivation in this app
+// (invoice balances, audit entries) lives in application code, not
+// PL/pgSQL. See CLAUDE.md's /clinical, /dental-chart, /treatment modules.
+//
+// WARNING — same migration-drift trap noted above for patients/appointments:
+// the CHECK constraints on ToothDiagnosis/TreatmentPlanItem and the partial
+// index on DentalChartEntry are hand-added in the migration SQL and cannot
+// be expressed in this file. `prisma migrate dev` will see them as drift —
+// always use `--create-only` and hand-review before applying.
+// =====================================================================
+
+enum BloodSugarType {
+  fasting
+  random
+  post_prandial
+
+  @@map("blood_sugar_type")
+}
+
+enum EncounterStatus {
+  in_progress
+  completed
+  cancelled
+
+  @@map("encounter_status")
+}
+
+enum ItemScope {
+  tooth
+  teeth
+  quadrant
+  arch
+  mouth
+
+  @@map("item_scope")
+}
+
+enum PricingUnit {
+  tooth
+  quadrant
+  arch
+  mouth
+
+  @@map("pricing_unit")
+}
+
+enum ToothSurface {
+  mesial
+  distal
+  occlusal
+  buccal
+  lingual
+  incisal
+  whole
+
+  @@map("tooth_surface")
+}
+
+enum ChartEntryStatus {
+  existing
+  planned
+  in_progress
+  completed
+
+  @@map("chart_entry_status")
+}
+
+enum TreatmentPlanStatus {
+  proposed
+  active
+  completed
+  cancelled
+
+  @@map("treatment_plan_status")
+}
+
+enum PlanItemStatus {
+  proposed
+  accepted
+  in_progress
+  completed
+  cancelled
+
+  @@map("plan_item_status")
+}
+
+// System-wide catalog (organizationId null) plus org-added custom entries —
+// same "fixed baseline an org can extend" pattern as AppointmentType vs. a
+// free-text source elsewhere in this schema. Picking a catalog Finding is
+// optional — ToothFinding.finding is always free text regardless (a doctor
+// can always just type one, catalog or not), findingId just optionally
+// links it back to a reusable entry for future dropdown reuse.
+model FindingCategory {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  findings Finding[]
+
+  @@map("finding_categories")
+}
+
+model Finding {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String? @map("organization_id") @db.Uuid // null = global system catalog
+  categoryId     String? @map("category_id") @db.Uuid
+  name           String
+  isActive       Boolean @default(true) @map("is_active")
+
+  category      FindingCategory? @relation(fields: [categoryId], references: [id])
+  toothFindings ToothFinding[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId], map: "idx_findings_catalog_org")
+  @@map("findings_catalog")
+}
+
+// System-wide catalog (organizationId null) plus org-added custom entries —
+// same "fixed baseline an org can extend" pattern as AppointmentType vs. a
+// free-text source elsewhere in this schema.
+model DiagnosisCategory {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  diagnoses Diagnosis[]
+
+  @@map("diagnosis_categories")
+}
+
+model Diagnosis {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String? @map("organization_id") @db.Uuid // null = global system catalog
+  categoryId     String? @map("category_id") @db.Uuid
+  name           String
+  code           String?
+  isActive       Boolean @default(true) @map("is_active")
+
+  category       DiagnosisCategory? @relation(fields: [categoryId], references: [id])
+  toothDiagnoses ToothDiagnosis[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId], map: "idx_diagnoses_org")
+  @@map("diagnoses")
+}
+
+model ProcedureCategory {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  procedures Procedure[]
+
+  @@map("procedure_categories")
+}
+
+model Procedure {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String?  @map("organization_id") @db.Uuid // null = global system catalog
+  categoryId      String   @map("category_id") @db.Uuid
+  name            String
+  code            String?
+  requiresTooth   Boolean  @default(true) @map("requires_tooth")
+  requiresSurface Boolean  @default(false) @map("requires_surface")
+  // This org's own default fee for the procedure — reused as the starting
+  // agreedPrice on a new treatment plan item (see treatment.service.ts).
+  // Null on global catalog rows; an org sets its own via POST /procedures.
+  defaultPrice Decimal? @map("default_price") @db.Decimal(12, 2)
+  // What defaultPrice is the price FOR. A plan item covering several teeth
+  // of a per-tooth procedure suggests defaultPrice × teeth; one priced per
+  // quadrant/arch/mouth suggests defaultPrice as-is. Also the frontend's
+  // default for "one price" vs "price per tooth".
+  pricingUnit  PricingUnit @default(tooth) @map("pricing_unit")
+  isActive     Boolean  @default(true) @map("is_active")
+
+  category           ProcedureCategory   @relation(fields: [categoryId], references: [id])
+  treatmentPlanItems TreatmentPlanItem[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, categoryId], map: "idx_procedures_org_category")
+  @@map("procedures")
+}
+
+// One row per "patient sees doctor" visit — everything else recorded during
+// it (findings, diagnoses, chart entries, treatment plan items) hangs off
+// this via encounterId. Optionally tied to the Appointment it came from —
+// starting/completing an encounter also transitions that appointment
+// in_consultation/completed through AppointmentService (see
+// clinical.service.ts), so the two stay in sync through the one shared
+// booking/status path rather than a second one.
+model ClinicalEncounter {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  patientId      String          @map("patient_id") @db.Uuid
+  doctorId       String          @map("doctor_id") @db.Uuid
+  appointmentId  String?         @map("appointment_id") @db.Uuid
+  status         EncounterStatus @default(in_progress)
+  chiefComplaint String?         @map("chief_complaint")
+  notes          String?
+  startedAt      DateTime        @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt    DateTime?       @map("completed_at") @db.Timestamptz(3)
+
+  // Vitals taken during this visit — all optional. BP is mmHg (systolic and
+  // diastolic are set together, CHECK in migration), pulse is beats/min,
+  // respiratory rate is breaths/min, temperature is °F, blood sugar is mg/dL.
+  bpSystolic      Int?            @map("bp_systolic")
+  bpDiastolic     Int?            @map("bp_diastolic")
+  pulseRate       Int?            @map("pulse_rate")
+  respiratoryRate Int?            @map("respiratory_rate")
+  temperature     Decimal?        @db.Decimal(4, 1)
+  bloodSugar      Decimal?        @map("blood_sugar") @db.Decimal(5, 1)
+  bloodSugarType  BloodSugarType? @map("blood_sugar_type")
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  doctor      User         @relation(fields: [doctorId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  findings     ToothFinding[]
+  diagnoses    ToothDiagnosis[]
+  chartEntries DentalChartEntry[]
+  planItems    TreatmentPlanItem[]
+
+  @@index([organizationId], map: "idx_encounters_org")
+  @@index([patientId], map: "idx_encounters_patient")
+  @@index([doctorId, startedAt], map: "idx_encounters_doctor_date")
+  @@map("clinical_encounters")
+}
+
+model ToothFinding {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  encounterId    String         @map("encounter_id") @db.Uuid
+  patientId      String         @map("patient_id") @db.Uuid
+  toothNumber    String         @map("tooth_number")
+  surfaces       ToothSurface[] @default([whole])
+  // Optional catalog pick — never required. `finding` (the actual recorded
+  // text) is always present regardless, so a doctor can always just type
+  // one; this just optionally links it back to a reusable catalog entry.
+  findingId      String?        @map("finding_id") @db.Uuid
+  finding        String
+  recordedById   String         @map("recorded_by") @db.Uuid
+  recordedAt     DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  encounter      ClinicalEncounter @relation(fields: [encounterId], references: [id])
+  patient        Patient           @relation(fields: [patientId], references: [id])
+  findingCatalog Finding?          @relation(fields: [findingId], references: [id])
+  recordedBy     User              @relation(fields: [recordedById], references: [id])
+
+  diagnoses ToothDiagnosis[]
+
+  @@index([organizationId], map: "idx_findings_org")
+  @@index([patientId, toothNumber], map: "idx_findings_patient_tooth")
+  @@map("tooth_findings")
+}
+
+model ToothDiagnosis {
+  id              String         @id @default(uuid()) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  encounterId     String         @map("encounter_id") @db.Uuid
+  findingId       String?        @map("finding_id") @db.Uuid
+  patientId       String         @map("patient_id") @db.Uuid
+  toothNumber     String         @map("tooth_number")
+  surfaces        ToothSurface[] @default([whole])
+  diagnosisId     String?        @map("diagnosis_id") @db.Uuid
+  customDiagnosis String?        @map("custom_diagnosis")
+  notes           String?
+  recordedById    String         @map("recorded_by") @db.Uuid
+  recordedAt      DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  encounter  ClinicalEncounter @relation(fields: [encounterId], references: [id])
+  finding    ToothFinding?     @relation(fields: [findingId], references: [id])
+  patient    Patient           @relation(fields: [patientId], references: [id])
+  diagnosis  Diagnosis?        @relation(fields: [diagnosisId], references: [id])
+  recordedBy User              @relation(fields: [recordedById], references: [id])
+
+  chartEntries DentalChartEntry[]
+  planItems    TreatmentPlanItem[]
+
+  @@index([organizationId], map: "idx_tooth_diagnoses_org")
+  @@index([patientId, toothNumber], map: "idx_tooth_diagnoses_patient_tooth")
+  @@map("tooth_diagnoses")
+}
+
+// The odontogram's rendered condition per tooth/surface — append-only, same
+// rule as AppointmentStatusHistory: never UPDATE/DELETE a row, a correction
+// is a new row linked back via supersededBy (see CLAUDE.md rule #6).
+model DentalChartEntry {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organizationId      String           @map("organization_id") @db.Uuid
+  patientId           String           @map("patient_id") @db.Uuid
+  encounterId         String?          @map("encounter_id") @db.Uuid
+  toothNumber         String           @map("tooth_number")
+  surface             ToothSurface     @default(whole)
+  condition           String
+  status              ChartEntryStatus @default(existing)
+  diagnosisId         String?          @map("diagnosis_id") @db.Uuid
+  treatmentPlanItemId String?          @map("treatment_plan_item_id") @db.Uuid
+  supersededBy        String?          @map("superseded_by") @db.Uuid
+  recordedById        String           @map("recorded_by") @db.Uuid
+  recordedAt          DateTime         @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  patient           Patient            @relation(fields: [patientId], references: [id])
+  encounter         ClinicalEncounter? @relation(fields: [encounterId], references: [id])
+  diagnosis          ToothDiagnosis?    @relation(fields: [diagnosisId], references: [id])
+  treatmentPlanItem TreatmentPlanItem? @relation(fields: [treatmentPlanItemId], references: [id])
+  supersededByEntry DentalChartEntry?  @relation("ChartEntrySupersession", fields: [supersededBy], references: [id])
+  supersedes        DentalChartEntry[] @relation("ChartEntrySupersession")
+  recordedBy        User               @relation(fields: [recordedById], references: [id])
+
+  @@index([organizationId], map: "idx_chart_org")
+  @@index([patientId, toothNumber], map: "idx_chart_patient_tooth")
+  @@map("dental_chart_entries")
+}
+
+model TreatmentPlan {
+  id              String              @id @default(uuid()) @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  patientId       String              @map("patient_id") @db.Uuid
+  createdById     String              @map("created_by") @db.Uuid
+  status          TreatmentPlanStatus @default(proposed)
+  // How many visits the doctor estimates this plan will take overall — a
+  // simple top-line number alongside the more granular per-item `phase`
+  // grouping below (which items are planned together in the same visit).
+  estimatedVisits Int?                @map("estimated_visits")
+  notes           String?
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient   Patient             @relation(fields: [patientId], references: [id])
+  createdBy User                @relation(fields: [createdById], references: [id])
+  items     TreatmentPlanItem[]
+  payments  Payment[]
+
+  @@index([organizationId], map: "idx_treatment_plans_org")
+  @@index([patientId], map: "idx_treatment_plans_patient")
+  @@index([organizationId, createdAt], map: "idx_treatment_plans_org_created_at")
+  @@map("treatment_plans")
+}
+
+model TreatmentPlanItem {
+  id                   String         @id @default(uuid()) @db.Uuid
+  organizationId       String         @map("organization_id") @db.Uuid
+  treatmentPlanId      String         @map("treatment_plan_id") @db.Uuid
+  encounterId          String?        @map("encounter_id") @db.Uuid
+  diagnosisId          String?        @map("diagnosis_id") @db.Uuid
+  // What this one item — and its one agreedPrice — covers. tooth: toothNumber.
+  // teeth/quadrant/arch/mouth: no toothNumber; coveredTeeth lists the teeth
+  // and region names the quadrant (UR|UL|LL|LR) or arch (upper|lower).
+  // A quadrant item and separate items for teeth inside it coexist: each is
+  // its own procedure and its own charge. CHECKs in the add_item_scope migration.
+  scope                ItemScope      @default(tooth)
+  toothNumber          String?        @map("tooth_number")
+  region               String?
+  // FDI codes this item applies to ([toothNumber] for a tooth item). Lets a
+  // region item show up in each covered tooth's history (GIN index).
+  coveredTeeth         String[]       @default([]) @map("covered_teeth")
+  surfaces             ToothSurface[]
+  procedureId          String?        @map("procedure_id") @db.Uuid
+  customProcedureLabel String?        @map("custom_procedure_label")
+  // Snapshot of Procedure.defaultPrice at the time this item was added
+  // (service layer, not a trigger); null if customProcedureLabel was used.
+  defaultPrice        Decimal?       @map("default_price") @db.Decimal(12, 2)
+  // The actual price for THIS patient/case — editable; must equal
+  // defaultPrice unless priceOverrideReason is given (CHECK in migration).
+  agreedPrice         Decimal        @map("agreed_price") @db.Decimal(12, 2)
+  priceOverrideReason String?        @map("price_override_reason")
+  priority            Int            @default(0)
+  // Which visit (of TreatmentPlan.estimatedVisits) this item is planned for.
+  phase               Int            @default(1)
+  status              PlanItemStatus @default(proposed)
+  notes               String?
+  createdById         String         @map("created_by") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // Stamped by treatment.service.ts updatePlanItem when status moves to
+  // completed (cleared if it moves back out) — drives "work done in this
+  // period" analytics, which updatedAt cannot (any edit bumps it).
+  completedAt         DateTime?      @map("completed_at") @db.Timestamptz(3)
+
+  // Set when this phase's visit is booked via POST
+  // /treatment-plans/{id}/phases/{phase}/appointment (treatment.service.ts
+  // bookPhaseAppointment) — every item sharing that phase gets the same
+  // appointmentId, so "which appointment covers phase 2" is a direct lookup
+  // instead of matching on notes text. Still created through the single
+  // shared AppointmentService.book() path (CLAUDE.md rule #5), just linked
+  // back afterward.
+  appointmentId String? @map("appointment_id") @db.Uuid
+
+  treatmentPlan TreatmentPlan      @relation(fields: [treatmentPlanId], references: [id])
+  encounter     ClinicalEncounter? @relation(fields: [encounterId], references: [id])
+  diagnosis     ToothDiagnosis?    @relation(fields: [diagnosisId], references: [id])
+  procedure     Procedure?         @relation(fields: [procedureId], references: [id])
+  createdBy     User               @relation(fields: [createdById], references: [id])
+  appointment   Appointment?       @relation(fields: [appointmentId], references: [id])
+  chartEntries  DentalChartEntry[]
+  labCases      LabCase[]
+  images        TreatmentItemImage[]
+
+  @@index([organizationId], map: "idx_plan_items_org")
+  @@index([treatmentPlanId], map: "idx_plan_items_plan")
+  @@index([encounterId], map: "idx_plan_items_encounter")
+  @@index([appointmentId], map: "idx_plan_items_appointment")
+  @@index([organizationId, completedAt], map: "idx_plan_items_org_completed_at")
+  @@index([coveredTeeth], map: "idx_plan_items_covered_teeth", type: Gin)
+  @@map("treatment_plan_items")
+}
+
+enum TreatmentImageKind {
+  xray
+  photo
+  scan
+  other
+
+  @@map("treatment_image_kind")
+}
+
+// Where in the treatment the image was taken — enables before/after views.
+enum TreatmentImageStage {
+  before
+  during
+  after
+
+  @@map("treatment_image_stage")
+}
+
+// X-rays / patient photos attached to a treatment plan item — any number per
+// item. The file lives in object storage (see src/lib/cloudinary.ts) under
+// organizations/<orgId>/treatment-images/...; this row is the record of it.
+// Removing an image is a soft delete: the row stays as a tombstone (who/when)
+// and only the stored file is deleted.
+model TreatmentItemImage {
+  id                  String               @id @default(uuid()) @db.Uuid
+  organizationId      String               @map("organization_id") @db.Uuid
+  treatmentPlanItemId String               @map("treatment_plan_item_id") @db.Uuid
+  // Denormalized from the item's plan so a patient's whole image history is
+  // one indexed query.
+  patientId           String               @map("patient_id") @db.Uuid
+  kind                TreatmentImageKind   @default(photo)
+  stage               TreatmentImageStage?
+  caption             String?
+  // When the X-ray/photo was actually taken, if different from upload time.
+  takenAt             DateTime?            @map("taken_at") @db.Timestamptz(3)
+  url                 String
+  storageKey          String               @map("storage_key")
+  sizeBytes           Int                  @map("size_bytes")
+  uploadedById        String               @map("uploaded_by") @db.Uuid
+  uploadedAt          DateTime             @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(3)
+  deletedById         String?              @map("deleted_by") @db.Uuid
+
+  treatmentPlanItem TreatmentPlanItem @relation(fields: [treatmentPlanItemId], references: [id])
+  patient           Patient           @relation(fields: [patientId], references: [id])
+  uploadedBy        User              @relation("TreatmentImageUploadedBy", fields: [uploadedById], references: [id])
+  deletedBy         User?             @relation("TreatmentImageDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([treatmentPlanItemId], map: "idx_treatment_images_item")
+  @@index([organizationId, patientId], map: "idx_treatment_images_org_patient")
+  @@map("treatment_item_images")
+}
+
+// =====================================================================
+// PAYMENTS
+// Minimal payment ledger — records money actually received/returned.
+// Balances are NEVER stored, only derived (CLAUDE.md rule #7): "how much
+// the patient has paid" and "how much is left to pay" are always computed
+// from billable treatment plan items minus payments plus refunds, at read
+// time (see billing.service.ts), the same way appointment double-booking
+// is enforced primarily in the app layer with the DB as a backstop.
+// Append-only, same as AppointmentStatusHistory/DentalChartEntry: a
+// mistaken payment is corrected with an offsetting refund row, never an
+// UPDATE/DELETE of the original.
+// =====================================================================
+
+enum PaymentType {
+  payment
+  refund
+
+  @@map("payment_type")
+}
+
+enum PaymentMethod {
+  cash
+  card
+  upi
+  bank_transfer
+  insurance
+  other
+
+  @@map("payment_method")
+}
+
+model Payment {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  patientId       String        @map("patient_id") @db.Uuid
+  // Optional — a payment can be tied to one treatment plan (typical case)
+  // or left patient-level (e.g. a general account payment).
+  treatmentPlanId String?       @map("treatment_plan_id") @db.Uuid
+  type            PaymentType   @default(payment)
+  method          PaymentMethod @default(cash)
+  amount          Decimal       @db.Decimal(12, 2)
+  notes           String?
+  recordedById    String        @map("recorded_by") @db.Uuid
+  recordedAt      DateTime      @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  patient       Patient        @relation(fields: [patientId], references: [id])
+  treatmentPlan TreatmentPlan? @relation(fields: [treatmentPlanId], references: [id])
+  recordedBy    User           @relation(fields: [recordedById], references: [id])
+
+  @@index([organizationId], map: "idx_payments_org")
+  @@index([patientId], map: "idx_payments_patient")
+  @@index([treatmentPlanId], map: "idx_payments_plan")
+  @@index([organizationId, recordedAt], map: "idx_payments_org_recorded_at")
+  @@map("payments")
+}
+
+// =====================================================================
+// LAB ORDERS
+// A doctor sends a patient's case to a dental lab: picks an item from the
+// org's lab item catalog, fills in the clinical specifications (a smart form
+// whose fields depend on the item's treatment type — see
+// src/modules/lab/lab.specs.ts, the single source of truth for those fields
+// and their required/optional rules), and sets what the PATIENT is charged.
+// An Org Admin later decides which lab it actually goes to and records what
+// that lab charges the clinic.
+//
+// Two separate money flows, both derived and never stored as balances
+// (CLAUDE.md rule #7):
+//   - patientCharge counts toward the patient's balance in billing.service.ts
+//     (patients pay through the existing `payments` ledger).
+//   - labCost is what the clinic owes the lab; LabPayment is the append-only
+//     ledger of what's been paid against it, and pending/payment status are
+//     computed at read time.
+//
+// WARNING — same migration-drift trap as above: the CHECK constraints on
+// lab_cases/lab_payments are hand-added in the migration SQL. Always use
+// `--create-only` and hand-review before applying.
+// =====================================================================
+
+enum LabTreatmentType {
+  crown
+  bridge
+  veneer
+  inlay_onlay
+  post_core
+  implant_crown
+  implant_bridge
+  implant_supported
+  complete_denture
+  partial_denture
+  night_guard
+  retainer
+  aligner
+  surgical_guide
+  temporary
+  repair_reline
+  other
+
+  @@map("lab_treatment_type")
+}
+
+enum LabCaseStatus {
+  draft
+  ordered
+  sent_to_lab
+  in_progress
+  ready
+  received
+  delivered
+  cancelled
+
+  @@map("lab_case_status")
+}
+
+enum LabCasePriority {
+  normal
+  urgent
+  same_day
+
+  @@map("lab_case_priority")
+}
+
+// Org-owned catalog (every row belongs to one organization — seeded with a
+// starter list at registration, see lab.seed.ts) rather than the global
+// null-organizationId pattern used by Procedure, because each org needs its
+// own basePrice and its own active/hidden choice per item. Deliberately NOT
+// tied to a particular lab: the doctor picks the item, the Org Admin picks
+// the lab later.
+model LabItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  treatmentType  LabTreatmentType @map("treatment_type")
+  name           String
+  // The org's reference cost for this item — optional. When set, a doctor's
+  // patientCharge must be strictly greater than basePrice × quantity.
+  basePrice      Decimal?         @map("base_price") @db.Decimal(12, 2)
+  isActive       Boolean          @default(true) @map("is_active")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cases LabCase[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, treatmentType], map: "idx_lab_items_org_type")
+  @@map("lab_items")
+}
+
+model Lab {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  contactPerson  String?  @map("contact_person")
+  phone          String?
+  email          String?
+  address        String?
+  notes          String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cases LabCase[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId], map: "idx_labs_org")
+  @@map("labs")
+}
+
+// Per-org running counter behind LabCase.caseNumber ("LC-000123") —
+// incremented atomically with INSERT ... ON CONFLICT DO UPDATE ... RETURNING
+// inside the same transaction that creates the case (lab.service.ts).
+model LabCaseCounter {
+  organizationId String @id @map("organization_id") @db.Uuid
+  lastValue      Int    @map("last_value")
+
+  @@map("lab_case_counters")
+}
+
+model LabCase {
+  id                    String           @id @default(uuid()) @db.Uuid
+  organizationId        String           @map("organization_id") @db.Uuid
+  caseNumber            String           @map("case_number")
+  patientId             String           @map("patient_id") @db.Uuid
+  doctorId              String           @map("doctor_id") @db.Uuid
+  // Set when the case is created via "Send to Lab" from a treatment plan item.
+  treatmentPlanItemId   String?          @map("treatment_plan_item_id") @db.Uuid
+  labItemId             String           @map("lab_item_id") @db.Uuid
+  // Snapshot of LabItem.treatmentType at creation — decides which
+  // specification fields apply, and must not shift if the item is edited.
+  treatmentType         LabTreatmentType @map("treatment_type")
+  toothNumbers          String[]         @map("tooth_numbers")
+  quantity              Int              @default(1)
+  // Validated per treatmentType by lab.specs.ts before every write.
+  specifications        Json
+  materialsSent         String[]         @map("materials_sent")
+  impressionMaterial    String?          @map("impression_material")
+  impressionDisinfected Boolean?         @map("impression_disinfected")
+  priority              LabCasePriority  @default(normal)
+  tryInRequired         Boolean          @default(false) @map("try_in_required")
+  expectedReturnDate    DateTime?        @map("expected_return_date") @db.Date
+  notes                 String?
+
+  // What the patient is charged. Must exceed itemBasePrice × quantity (app
+  // check first, CHECK constraint in the migration as the backstop).
+  patientCharge Decimal  @map("patient_charge") @db.Decimal(12, 2)
+  // Snapshot of LabItem.basePrice when the case was created.
+  itemBasePrice Decimal? @map("item_base_price") @db.Decimal(12, 2)
+
+  // Admin side — which lab it went to and what that lab charges the clinic.
+  labId        String?   @map("lab_id") @db.Uuid
+  labCost      Decimal?  @map("lab_cost") @db.Decimal(12, 2)
+  assignedById String?   @map("assigned_by") @db.Uuid
+  assignedAt   DateTime? @map("assigned_at") @db.Timestamptz(3)
+  sentAt       DateTime? @map("sent_at") @db.Timestamptz(3)
+
+  status       LabCaseStatus @default(draft)
+  cancelReason String?       @map("cancel_reason")
+  createdById  String        @map("created_by") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient           Patient            @relation(fields: [patientId], references: [id])
+  doctor            User               @relation("LabCaseDoctor", fields: [doctorId], references: [id])
+  treatmentPlanItem TreatmentPlanItem? @relation(fields: [treatmentPlanItemId], references: [id])
+  labItem           LabItem            @relation(fields: [labItemId], references: [id])
+  lab               Lab?               @relation(fields: [labId], references: [id])
+  assignedBy        User?              @relation("LabCaseAssignedBy", fields: [assignedById], references: [id])
+  createdBy         User               @relation("LabCaseCreatedBy", fields: [createdById], references: [id])
+
+  statusHistory LabCaseStatusHistory[]
+  labPayments   LabPayment[]
+
+  @@unique([organizationId, caseNumber])
+  @@index([organizationId, status], map: "idx_lab_cases_org_status")
+  @@index([patientId], map: "idx_lab_cases_patient")
+  @@index([doctorId], map: "idx_lab_cases_doctor")
+  @@index([labId], map: "idx_lab_cases_lab")
+  @@index([organizationId, createdAt], map: "idx_lab_cases_org_created_at")
+  @@map("lab_cases")
+}
+
+// Append-only: never UPDATE/DELETE a row here, only INSERT — same rule as
+// AppointmentStatusHistory. Also serves as the case's audit trail.
+model LabCaseStatusHistory {
+  id          String         @id @default(uuid()) @db.Uuid
+  labCaseId   String         @map("lab_case_id") @db.Uuid
+  fromStatus  LabCaseStatus? @map("from_status")
+  toStatus    LabCaseStatus  @map("to_status")
+  note        String?
+  changedById String         @map("changed_by") @db.Uuid
+  changedAt   DateTime       @default(now()) @map("changed_at") @db.Timestamptz(3)
+
+  labCase   LabCase @relation(fields: [labCaseId], references: [id])
+  changedBy User    @relation("LabCaseStatusChangedBy", fields: [changedById], references: [id])
+
+  @@index([labCaseId], map: "idx_lab_case_history_case")
+  @@map("lab_case_status_history")
+}
+
+// Money the clinic pays TO the lab for a case. Append-only, same as
+// `payments`: a mistake is corrected with an offsetting refund row, never
+// an UPDATE/DELETE of the original.
+model LabPayment {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  labCaseId      String        @map("lab_case_id") @db.Uuid
+  type           PaymentType   @default(payment)
+  method         PaymentMethod @default(cash)
+  amount         Decimal       @db.Decimal(12, 2)
+  reference      String?
+  notes          String?
+  paidAt         DateTime      @default(now()) @map("paid_at") @db.Timestamptz(3)
+  recordedById   String        @map("recorded_by") @db.Uuid
+  recordedAt     DateTime      @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  labCase    LabCase @relation(fields: [labCaseId], references: [id])
+  recordedBy User    @relation("LabPaymentRecordedBy", fields: [recordedById], references: [id])
+
+  @@index([organizationId], map: "idx_lab_payments_org")
+  @@index([labCaseId], map: "idx_lab_payments_case")
+  @@index([organizationId, paidAt], map: "idx_lab_payments_org_paid_at")
+  @@map("lab_payments")
+}
+
+// =====================================================================
+// AUDIT LOG
+// Curated trail of important events only (money, access/permissions,
+// patient identity, clinical finalisation/corrections, destructive actions)
+// — see "Audit logging" in ARCHITECTURE.md for the event list. Append-only:
+// a DB trigger rejects UPDATE, and DELETE unless `app.audit_purge = 'on'`
+// (set only by the data-retention purge). Written via auditService.record,
+// in the same transaction as the change it describes. actorId deliberately
+// has no FK so audit rows outlive the users they reference.
+// =====================================================================
+enum AuditActorType {
+  user
+  system
+  booking_link
+  whatsapp_bot
+  anonymous
+
+  @@map("audit_actor_type")
+}
+
+model AuditLog {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  actorId        String?        @map("actor_id") @db.Uuid
+  actorType      AuditActorType @default(user) @map("actor_type")
+  action         String
+  entityType     String         @map("entity_type")
+  entityId       String?        @map("entity_id") @db.Uuid
+  patientId      String?        @map("patient_id") @db.Uuid
+  changes        Json?
+  metadata       Json?
+  ipAddress      String?        @map("ip_address") @db.Inet
+  userAgent      String?        @map("user_agent")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt], map: "idx_audit_logs_org_created_at")
+  @@index([organizationId, entityType, entityId], map: "idx_audit_logs_org_entity")
+  @@index([organizationId, actorId, createdAt], map: "idx_audit_logs_org_actor")
+  @@index([organizationId, patientId, createdAt], map: "idx_audit_logs_org_patient")
+  @@map("audit_logs")
+}

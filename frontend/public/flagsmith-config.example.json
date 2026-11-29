@@ -1,0 +1,4 @@
+{
+  "gatewayUrl": "https://your-chartsafe-tunnel.example.com",
+  "environmentKey": "your-client-side-environment-key"
+}

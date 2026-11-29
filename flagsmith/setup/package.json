@@ -1,0 +1,6 @@
+{
+  "name": "predent-flagsmith-setup",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@flagsmith/nodejs": "^9.5.0" }
+}

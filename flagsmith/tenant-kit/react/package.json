@@ -1,0 +1,25 @@
+{
+  "name": "@predent-flagsmith/react",
+  "version": "0.1.0",
+  "description": "Tenant-aware Flagsmith flags for React",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@flagsmith/flagsmith": "^12.6.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@flagsmith/flagsmith": "^12.6.0",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3"
+  }
+}

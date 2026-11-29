@@ -1,0 +1,145 @@
+From aa772ec0afe0ad0888d9c8dd2ccf746fb30381d8 Mon Sep 17 00:00:00 2001
+From: Suman Das
+Date: Sun, 29 Nov 2026 02:07:07 +0530
+Subject: [PATCH] fix(Experiments): Test the traffic split against the
+ experiment's rollout
+
+The sample ratio mismatch check read each variant's share from the
+environment default feature state. Experiments created with a rollout
+serve their split from the rollout segment's override, and the default
+is usually 0% for every option, so the check compared traffic against
+the wrong split or was skipped.
+
+Read the allocations from the rollout segment override when the
+experiment has one, and fall back to the environment default otherwise.
+If the override is gone, skip the check rather than test against a split
+the experiment never served.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ api/experimentation/services.py               | 20 +++--
+ .../unit/experimentation/test_services.py     | 74 +++++++++++++++++++
+ 2 files changed, 89 insertions(+), 5 deletions(-)
+
+diff --git a/api/experimentation/services.py b/api/experimentation/services.py
+index 573216631..411c81e54 100644
+--- a/api/experimentation/services.py
++++ b/api/experimentation/services.py
+@@ -420,14 +420,24 @@ def _experiment_metric_specs(experiment: "Experiment") -> list[MetricSpec]:
+ 
+ def _expected_variant_shares(experiment: "Experiment") -> dict[str, float]:
+     """The traffic split SRM tests against: each multivariate option's
+-    environment allocation, with ``control`` taking the unallocated remainder.
+-    Empty when the feature has no usable allocations, skipping the SRM check."""
+-    # TODO: read the split from the percentage-split segment override feature
+-    # state once that's implemented, rather than the environment default.
++    allocation, with ``control`` taking the unallocated remainder.
++    Empty when the feature has no usable allocations, skipping the SRM check.
++
++    An experiment with a rollout serves its split from the rollout segment's
++    override, so that is what enrolled identities were bucketed by; the
++    environment default (often 0% for every option) only applies to
++    experiments without one."""
++    if experiment.rollout_segment_id is not None:
++        state_filter = Q(
++            feature_segment__segment_id=experiment.rollout_segment_id,
++            identity__isnull=True,
++        )
++    else:
++        state_filter = Q(feature_segment__isnull=True, identity__isnull=True)
+     feature_state = (
+         FeatureState.objects.get_live_feature_states(
+             environment=experiment.environment,
+-            additional_filters=Q(feature_segment__isnull=True, identity__isnull=True),
++            additional_filters=state_filter,
+             feature_id=experiment.feature_id,
+         )
+         .prefetch_related(
+diff --git a/api/tests/unit/experimentation/test_services.py b/api/tests/unit/experimentation/test_services.py
+index 042e230ca..43a711fbc 100644
+--- a/api/tests/unit/experimentation/test_services.py
++++ b/api/tests/unit/experimentation/test_services.py
+@@ -1686,6 +1686,80 @@ def test_expected_variant_shares__no_live_feature_state__returns_empty(
+     assert services._expected_variant_shares(experiment) == {}
+ 
+ 
++@pytest.mark.django_db
++def test_expected_variant_shares__experiment_with_rollout__reads_rollout_split(
++    environment: Environment,
++    admin_user: FFAdminUser,
++) -> None:
++    # Given a feature whose environment default allocates nothing to its
++    # variant, and an experiment whose rollout splits 20% to it
++    feature = _multivariate_feature(environment, {"variant_a": 0})
++    experiment = Experiment.objects.create(
++        environment=environment,
++        feature=feature,
++        name="exp",
++        hypothesis="h",
++        status=ExperimentStatus.RUNNING,
++    )
++    option = feature.multivariate_options.get()
++    services.apply_experiment_rollout(
++        experiment,
++        RolloutSpec(
++            enabled=True,
++            rollout_percentage=100.0,
++            feature_state_value="control",
++            value_type="string",
++            variants=[{"id": option.id, "weight": 20.0}],
++            author=AuthorData(user=admin_user),
++        ),
++    )
++    experiment.refresh_from_db()
++
++    # When
++    shares = services._expected_variant_shares(experiment)
++
++    # Then SRM tests against the split the rollout serves, not the 0% default
++    assert shares == pytest.approx({"variant_a": 0.2, "control": 0.8})
++
++
++@pytest.mark.django_db
++def test_expected_variant_shares__rollout_override_removed__returns_empty(
++    environment: Environment,
++    admin_user: FFAdminUser,
++) -> None:
++    # Given an experiment with a rollout whose override no longer exists
++    feature = _multivariate_feature(environment, {"variant_a": 30})
++    experiment = Experiment.objects.create(
++        environment=environment,
++        feature=feature,
++        name="exp",
++        hypothesis="h",
++        status=ExperimentStatus.RUNNING,
++    )
++    option = feature.multivariate_options.get()
++    services.apply_experiment_rollout(
++        experiment,
++        RolloutSpec(
++            enabled=True,
++            rollout_percentage=100.0,
++            feature_state_value="control",
++            value_type="string",
++            variants=[{"id": option.id, "weight": 50.0}],
++            author=AuthorData(user=admin_user),
++        ),
++    )
++    experiment.refresh_from_db()
++    FeatureState.objects.filter(
++        feature=feature,
++        environment=environment,
++        feature_segment__segment_id=experiment.rollout_segment_id,
++    ).delete()
++
++    # When / Then the environment default's 30% is not what the experiment
++    # served, so rather than test against it the SRM check is skipped
++    assert services._expected_variant_shares(experiment) == {}
++
++
+ COMPUTE_SUMMARIES = pytest.mark.parametrize(
+     "compute_summary",
+     [
+-- 
+2.55.0.windows.5
+

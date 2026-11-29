@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autopilot</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+.muted{opacity:.7}.bad{color:#dc2626}svg{width:100%;height:auto;margin:.5rem 0}table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid #8884;padding:.3rem .5rem;text-align:left}.legend span{margin-right:1rem;font-size:.85rem}
+.legend i{display:inline-block;width:.8rem;height:.8rem;margin-right:.3rem;vertical-align:middle;border-radius:2px}
+section{margin-bottom:2.5rem}time{font-variant-numeric:tabular-nums;opacity:.7}
+</style></head><body><h1>Autopilot</h1>
+<p class="muted">Guardrails are tested with an always-valid sequential test, so checking every few seconds does not raise the false alarm rate.</p>
+<section><h2>smart-slots</h2>
+    <p class="muted">Last check 2026-11-28T20:19:39.705Z: skipped (experiment is completed)</p>
+    <svg viewBox="0 0 720 220" role="img" aria-label="Guardrail evidence over time">
+    <line x1="36" x2="684" y1="110" y2="110" stroke="currentColor" stroke-dasharray="4 4" opacity=".6"/>
+    <text x="36" y="104" font-size="12" fill="currentColor">threshold log(1/α) = 3.00</text>
+    <line x1="36" x2="684" y1="184" y2="184" stroke="currentColor" opacity=".3"/>
+    <text x="36" y="210" font-size="12" fill="currentColor">20:13:38</text>
+    <text x="684" y="210" font-size="12" text-anchor="end" fill="currentColor">20:19:09</text>
+    <polyline fill="none" stroke="#2563eb" stroke-width="2" points="36.0,184.0 94.9,184.0 153.8,184.0 212.7,184.0 271.6,182.7 330.5,178.2 389.5,178.4 448.4,165.2 507.3,165.2 566.2,165.2 625.1,133.8 684.0,39.1"><title>booking_conflict (v2)</title></polyline><polyline fill="none" stroke="#d97706" stroke-width="2" points="36.0,184.0 94.9,184.0 153.8,184.0 212.7,184.0 271.6,184.0 330.5,184.0 389.5,184.0 448.4,184.0 507.3,184.0 566.2,184.0 625.1,184.0 684.0,184.0"><title>past_closing (v2)</title></polyline><line x1="684" x2="684" y1="18" y2="184" stroke="#dc2626" stroke-width="2"/>
+         <text x="688" y="28" fill="#dc2626" font-size="12">rolled back</text></svg><div class="legend"><span><i style="background:#2563eb"></i>booking_conflict (v2)</span><span><i style="background:#d97706"></i>past_closing (v2)</span></div>
+    
+    
+    <h3>Decisions</h3><ul><li><time>2026-11-28T20:19:09.704Z</time> breach: booking_conflict worse on v2 → <b>complete_control</b> experiment 9 completed; everyone now gets control</li></ul></section></body></html>

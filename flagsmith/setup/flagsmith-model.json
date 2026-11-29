@@ -1,0 +1,212 @@
+{
+  "project": "predent",
+  "environments": [
+    "production",
+    "local",
+    "simulation-aa",
+    "simulation-effect"
+  ],
+  "features": [
+    {
+      "name": "tooth_chart_style",
+      "description": "Which tooth chart the ChairSide Challenge shows",
+      "control": "2d",
+      "variants": [
+        {
+          "key": "three_d",
+          "value": "3d",
+          "weight": 50
+        }
+      ]
+    },
+    {
+      "name": "demo_first_screen",
+      "description": "What a new demo clinic sees first",
+      "control": "empty",
+      "variants": [
+        {
+          "key": "sample_day",
+          "value": "sample_day",
+          "weight": 50
+        }
+      ]
+    },
+    {
+      "name": "demo_signups_enabled",
+      "description": "Kill switch for instant demo clinics",
+      "enabled": true
+    },
+    {
+      "name": "analytics_v2_beta",
+      "description": "Beta analytics, rolled out per clinic",
+      "enabled": false
+    },
+    {
+      "name": "kill_analytics",
+      "description": "Turn ON to switch analytics off for matching clinics",
+      "enabled": false
+    },
+    {
+      "name": "smart_slots",
+      "description": "Which slot engine picks a time for bookings made without one",
+      "control": "v1",
+      "variants": [
+        {
+          "key": "v2",
+          "value": "v2",
+          "weight": 20
+        }
+      ]
+    },
+    {
+      "name": "smart_slots_fault",
+      "description": "Demo only: makes slot engine v2 pick a taken slot. Never on in production",
+      "enabled": false
+    }
+  ],
+  "metrics": [
+    {
+      "name": "Challenge completed",
+      "event": "challenge_completed",
+      "aggregation": "occurrence",
+      "direction": "up"
+    },
+    {
+      "name": "Wrong tooth taps",
+      "event": "wrong_tooth",
+      "aggregation": "count",
+      "direction": "down"
+    },
+    {
+      "name": "Task ms per exposed player (0 if unfinished)",
+      "event": "task_ms",
+      "aggregation": "mean",
+      "direction": "informational"
+    },
+    {
+      "name": "Challenge abandoned",
+      "event": "challenge_abandoned",
+      "aggregation": "occurrence",
+      "direction": "down"
+    },
+    {
+      "name": "First action in demo",
+      "event": "first_action",
+      "aggregation": "occurrence",
+      "direction": "up"
+    },
+    {
+      "name": "Demo errors",
+      "event": "demo_error",
+      "aggregation": "count",
+      "direction": "down"
+    },
+    {
+      "name": "Idle minutes left in the doctor's day",
+      "event": "gap_minutes",
+      "aggregation": "mean",
+      "direction": "down"
+    },
+    {
+      "name": "Slots booked in the past",
+      "event": "past_slot",
+      "aggregation": "count",
+      "direction": "down"
+    },
+    {
+      "name": "Slots ending after closing",
+      "event": "past_closing",
+      "aggregation": "count",
+      "direction": "down"
+    },
+    {
+      "name": "Booking conflicts",
+      "event": "booking_conflict",
+      "aggregation": "count",
+      "direction": "down"
+    },
+    {
+      "name": "v1 and v2 disagree (shadow)",
+      "event": "slot_differs",
+      "aggregation": "count",
+      "direction": "informational"
+    }
+  ],
+  "experiments": {
+    "chart": {
+      "name": "ChairSide: 3D vs 2D tooth chart",
+      "feature": "tooth_chart_style",
+      "hypothesis": "The 3D chart lowers completion on phones, because its model is about 20 MB, but cuts wrong-tooth taps on desktop.",
+      "metrics": [
+        {
+          "event": "challenge_completed",
+          "expect": "not_decrease"
+        },
+        {
+          "event": "wrong_tooth",
+          "expect": "decrease"
+        },
+        {
+          "event": "task_ms",
+          "expect": "decrease"
+        },
+        {
+          "event": "challenge_abandoned",
+          "expect": "not_increase"
+        }
+      ],
+      "environments": [
+        "production",
+        "local",
+        "simulation-aa",
+        "simulation-effect"
+      ]
+    },
+    "demo": {
+      "name": "Instant demo: sample day vs empty clinic",
+      "feature": "demo_first_screen",
+      "hypothesis": "A clinic that opens on a sample day of patients takes a first action more often than an empty one.",
+      "metrics": [
+        {
+          "event": "first_action",
+          "expect": "increase"
+        },
+        {
+          "event": "demo_error",
+          "expect": "not_increase"
+        }
+      ],
+      "environments": [
+        "production",
+        "local"
+      ]
+    },
+    "slots": {
+      "name": "Smart Slots: canary, healthy run",
+      "feature": "smart_slots",
+      "environments": [
+        "production",
+        "local"
+      ],
+      "hypothesis": "Slot engine v2 leaves fewer idle minutes in a doctor's day and never books in the past, without more booking conflicts or slots after closing.",
+      "metrics": [
+        {
+          "event": "gap_minutes",
+          "expect": "decrease"
+        },
+        {
+          "event": "past_slot",
+          "expect": "decrease"
+        },
+        {
+          "event": "booking_conflict",
+          "expect": "not_increase"
+        },
+        {
+          "event": "past_closing",
+          "expect": "not_increase"
+        }
+      ]
+    }
+  }
+}

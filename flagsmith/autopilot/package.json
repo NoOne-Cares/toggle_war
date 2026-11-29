@@ -1,0 +1,25 @@
+{
+  "name": "flagsmith-autopilot",
+  "version": "0.1.0",
+  "description": "Guardrail monitoring and automatic rollback for self-hosted Flagsmith experiments, with always-valid sequential tests.",
+  "type": "module",
+  "license": "MIT",
+  "private": false,
+  "scripts": {
+    "start": "node src/cli.ts watch",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "bin": { "autopilot": "src/cli.ts" },
+  "engines": { "node": ">=22.18" },
+  "dependencies": {
+    "js-yaml": "^4.3.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

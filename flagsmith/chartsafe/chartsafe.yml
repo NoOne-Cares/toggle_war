@@ -1,0 +1,28 @@
+# Only what is listed here reaches Flagsmith. Anything else is removed.
+events:
+  challenge_completed: {}
+  challenge_abandoned: {}
+  wrong_tooth: {}
+  task_ms:
+    value: number
+  first_action: {}
+  demo_error: {}
+  slot_differs: {}
+  gap_minutes:
+    value: number
+  past_slot: {}
+  past_closing: {}
+  booking_conflict: {}
+
+traits:
+  device:
+    pattern: mobile|desktop
+  plan:
+    pattern: free|pro|pro_plus
+  isDemo:
+    type: boolean
+  seats:
+    type: number
+
+# Extra metadata keys to keep. experiment_id and sdk_version are always kept.
+metadata: []

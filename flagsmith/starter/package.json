@@ -1,0 +1,6 @@
+{
+  "name": "acme-clinic-starter",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@flagsmith/nodejs": "^9.5.0", "express": "^4.21.0" }
+}

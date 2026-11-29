@@ -1,0 +1,33 @@
+{
+  "name": "chartsafe",
+  "version": "0.1.0",
+  "description": "Privacy gateway for self-hosted Flagsmith: pseudonymise identifiers and allowlist what reaches your experiment events.",
+  "scripts": {
+    "start": "node src/cli.ts serve",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "js-yaml": "^4.3.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@flagsmith/flagsmith": "^12.6.0",
+    "@flagsmith/nodejs": "^9.5.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  },
+  "private": false,
+  "bin": {
+    "chartsafe": "src/cli.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

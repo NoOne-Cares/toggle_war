@@ -1,0 +1,167 @@
+@import "tailwindcss";
+@import "./theme.css";
+@import "./custom-ui.css";
+@import "./macos-palette.css";
+@import "./macos.css";
+@import "./viz.css";
+@plugin "tailwindcss-animate";
+
+/* `dark:` follows the app's own [data-theme] attribute, not the OS setting */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* Colors */
+  --color-primary-darker: var(--color-primary-darker);
+  --color-primary-dark: var(--color-primary-dark);
+  --color-primary: var(--color-primary);
+  --color-primary-light: var(--color-primary-light);
+  --color-primary-lighter: var(--color-primary-lighter);
+
+  --color-black: var(--color-black);
+  --color-white: var(--color-white);
+
+  --color-border: var(--color-border);
+
+  --color-warning-darker: var(--color-warning-darker);
+  --color-warning-dark: var(--color-warning-dark);
+  --color-warning: var(--color-warning);
+  --color-warning-light: var(--color-warning-light);
+  --color-warning-lighter: var(--color-warning-lighter);
+
+  --color-success-darker: var(--color-success-darker);
+  --color-success-dark: var(--color-success-dark);
+  --color-success: var(--color-success);
+  --color-success-light: var(--color-success-light);
+  --color-success-lighter: var(--color-success-lighter);
+
+  --color-error-darker: var(--color-error-darker);
+  --color-error-dark: var(--color-error-dark);
+  --color-error: var(--color-error);
+  --color-error-light: var(--color-error-light);
+  --color-error-lighter: var(--color-error-lighter);
+
+  /* Semantic aliases used by the ui/ primitives, mapped onto the palette above */
+  --color-background: var(--color-bg-light);
+  --color-foreground: var(--color-contrast-higher);
+  --color-popover: var(--color-bg-light);
+  --color-popover-foreground: var(--color-contrast-higher);
+  --color-muted: var(--color-bg-dark);
+  --color-muted-foreground: var(--color-contrast-medium);
+  --color-input: var(--color-contrast-lower);
+  --color-ring: var(--color-primary);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary-foreground: var(--color-contrast-higher);
+  --color-accent-foreground: var(--color-contrast-higher);
+
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-white);
+
+  --color-bg-darker: var(--color-bg-darker);
+  --color-bg-dark: var(--color-bg-dark);
+  --color-bg: var(--color-bg);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-lighter: var(--color-bg-lighter);
+
+  --color-contrast-lower: var(--color-contrast-lower);
+  --color-contrast-low: var(--color-contrast-low);
+  --color-contrast-medium: var(--color-contrast-medium);
+  --color-contrast-high: var(--color-contrast-high);
+  --color-contrast-higher: var(--color-contrast-higher);
+
+  /* Typography */
+  --font-body: var(--font-body);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
+
+  --text-2xs: var(--text-2xs);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-md: var(--text-md);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
+  --text-5xl: var(--text-5xl);
+  --text-lead: var(--text-lead);
+  --text-title: var(--text-title);
+
+  --leading-xs: var(--line-height-xs);
+  --leading-sm: var(--line-height-sm);
+  --leading-md: var(--line-height-md);
+  --leading-lg: var(--line-height-lg);
+  --leading-xl: var(--line-height-xl);
+
+  /* Spacing */
+  --spacing-4xs: var(--space-4xs);
+  --spacing-3xs: var(--space-3xs);
+  --spacing-2xs: var(--space-2xs);
+  --spacing-xs: var(--space-xs);
+  --spacing-sm: var(--space-sm);
+  --spacing-md: var(--space-md);
+  --spacing-lg: var(--space-lg);
+  --spacing-xl: var(--space-xl);
+  --spacing-2xl: var(--space-2xl);
+  --spacing-3xl: var(--space-3xl);
+  --spacing-4xl: var(--space-4xl);
+
+  /* Radius */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  /* Shadow */
+  --shadow-ring: var(--shadow-ring);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+
+  /* Easing */
+  --ease-in-out: var(--ease-in-out);
+  --ease-in: var(--ease-in);
+  --ease-out: var(--ease-out);
+  --ease-out-back: var(--ease-out-back);
+  --ease-apple: var(--ease-apple);
+  --ease-spring: var(--ease-spring);
+
+  /* Containers */
+  --container-3xs: var(--max-width-3xs);
+  --container-2xs: var(--max-width-2xs);
+  --container-xs: var(--max-width-xs);
+  --container-sm: var(--max-width-sm);
+  --container-md: var(--max-width-md);
+  --container-lg: var(--max-width-lg);
+  --container-xl: var(--max-width-xl);
+
+  /* Z-index */
+  --z-header: var(--z-index-header);
+  --z-popover: var(--z-index-popover);
+  --z-fixed-element: var(--z-index-fixed-element);
+  --z-overlay: var(--z-index-overlay);
+
+  /* Max Widths */
+  --max-width-3xs: 20rem;
+  --max-width-2xs: 26rem;
+  --max-width-xs: 32rem;
+  --max-width-sm: 42.5rem;
+  --max-width-md: 64rem;
+  --max-width-lg: 80rem;
+  --max-width-xl: 90rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border, currentColor);
+  }
+}

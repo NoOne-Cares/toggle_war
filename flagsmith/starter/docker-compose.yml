@@ -1,0 +1,78 @@
+# One command: docker compose up --build
+# Flagsmith (open source), ChartSafe in front of it, and a sample multi-tenant app.
+# For local trials only: the secrets below are demo values.
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  DJANGO_SECRET_KEY: starter-demo-secret
+  WAREHOUSE_CREDENTIALS_SECRET: starter-demo-secret
+  TASK_RUN_METHOD: SYNCHRONOUSLY
+  EXPERIMENTATION_ENABLED: 'true'
+
+x-flagsmith-image: &flagsmith-image ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:2.295.2}
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  migrate:
+    image: *flagsmith-image
+    command: [migrate]
+    environment: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: *flagsmith-image
+    command: [serve]
+    environment: *flagsmith-env
+    ports:
+      - '127.0.0.1:${FLAGSMITH_PORT:-8000}:8000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  chartsafe:
+    build: ../chartsafe
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      CHARTSAFE_KEY: ${CHARTSAFE_KEY:-starter-demo-key-change-me-0123456789abcdef}
+      CHARTSAFE_REPORT_HOST: 0.0.0.0
+    ports:
+      - '127.0.0.1:${GATEWAY_PORT:-8787}:8787'
+      - '127.0.0.1:${REPORT_PORT:-8788}:8788'
+    depends_on:
+      - flagsmith
+
+  app:
+    build:
+      context: ..
+      dockerfile: starter/Dockerfile
+    environment:
+      DASHBOARD_URL: http://localhost:${FLAGSMITH_PORT:-8000}
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    volumes:
+      - appdata:/data
+    depends_on:
+      - chartsafe
+
+volumes:
+  pgdata:
+  appdata:

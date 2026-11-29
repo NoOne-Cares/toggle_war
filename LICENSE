@@ -1,0 +1,35 @@
+Copyright (c) 2026 Predent. All rights reserved.
+
+EXCEPTION: the flagsmith/ folder is open source under the MIT License. See
+flagsmith/LICENSE. This notice does not apply to it.
+
+EVERYTHING ELSE, including backend/ and frontend/, IS PROPRIETARY SOURCE CODE.
+NO LICENCE IS GRANTED.
+
+Apart from flagsmith/, this repository is published only so that it can be
+read and judged as an entry in the Toggle Wars hackathon (WeMakeDevs x Flagsmith).
+
+1. No permission is given to use, copy, modify, merge, publish, distribute,
+   sublicense, sell, host, deploy or create derivative works from any part of
+   this repository outside flagsmith/, for any purpose, commercial or
+   non-commercial, without prior written permission from the copyright
+   holders.
+
+2. The only exception: the organisers and judges of the hackathon may view the
+   code, and run it on their own machines, for the sole purpose of evaluating
+   this entry, until judging has ended.
+
+3. The code may not be used to train or evaluate machine learning models.
+
+4. Publishing this repository does not transfer any ownership or grant any
+   patent or trademark right. Rights that a hosting service's terms give to its
+   users, such as viewing and forking on GitHub, are limited to what those terms
+   require.
+
+Third-party material (open-source dependencies and components, and the 3D tooth
+models) remains the property of its owners and is
+covered by its own licence, not by this notice.
+
+THE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+THE COPYRIGHT HOLDERS ARE NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+ARISING FROM THE CODE OR ITS USE.

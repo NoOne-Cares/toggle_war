@@ -1,0 +1,14 @@
+node_modules
+dist
+src/generated
+logs
+.env
+.env.*
+.git
+.gitignore
+.claude
+prudent-api
+*.md
+Dockerfile
+docker-compose.yml
+production.env
